@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronRight } from "lucide-react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { ErrorNote, QueryView } from "@/components/ui/states";
@@ -22,8 +23,8 @@ export function LoginScreen() {
   return (
     <main className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
       <section className="flex flex-col justify-center bg-brand-deep px-6 py-12 text-white sm:px-14">
-        <p className="font-medium text-white/75">Knowledge Copilot</p>
-        <h1 className="mt-3 max-w-md text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
+        <Image src="/logo-white.svg" alt="Knowledge Copilot" width={3055} height={436} priority className="h-8 w-auto self-start" />
+        <h1 className="mt-8 max-w-md text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
           ESG answers you can check at the source
         </h1>
         <figure className="mt-10 max-w-lg rounded-md bg-white p-5 text-ink">
