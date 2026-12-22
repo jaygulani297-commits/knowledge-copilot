@@ -13,7 +13,6 @@ import { useConversation } from "../api";
 import { useAsk, type PendingAnswer } from "../use-ask";
 import { AnswerText } from "./answer-text";
 import { Composer } from "./composer";
-import { ConversationList } from "./conversation-list";
 import { AssistantMessage, UserMessage } from "./message-view";
 import { SourcePanel } from "./source-panel";
 
@@ -107,7 +106,6 @@ export function ChatWorkspace() {
 
   return (
     <div className="flex h-full">
-      <ConversationList activeId={conversationId} />
       <section className="flex min-w-0 flex-1 flex-col bg-surface">
         <header className="flex h-14 shrink-0 items-center justify-end gap-2 border-b border-line px-4">
           <ButtonLink href="/chat" variant="secondary" size="sm" className="mr-auto md:hidden">

@@ -9,7 +9,7 @@ import {
   Layers,
   LogOut,
   Menu,
-  MessageSquareText,
+  Plus,
   ThumbsUp,
   X,
   type LucideIcon,
@@ -17,8 +17,10 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import { ButtonLink } from "@/components/ui/button";
 import { useSignOut } from "@/features/auth/api";
 import { useUser } from "@/features/auth/session";
+import { ConversationList } from "@/features/chat/components/conversation-list";
 import { cn } from "@/lib/cn";
 import { canManageModels, isPlatformAdmin } from "@/lib/permissions";
 import type { User } from "@/types/api";
@@ -32,8 +34,7 @@ interface NavItem {
 
 const isCustomerAdmin = (user: User) => canManageModels(user) && !isPlatformAdmin(user);
 
-const groups: { label: string | null; items: NavItem[] }[] = [
-  { label: null, items: [{ href: "/chat", label: "Chat", icon: MessageSquareText }] },
+const groups: { label: string; items: NavItem[] }[] = [
   {
     label: "Training studio",
     items: [
@@ -57,13 +58,13 @@ function Navigation({ onNavigate }: { onNavigate: () => void }) {
   const user = useUser();
   const pathname = usePathname();
   return (
-    <nav aria-label="Main" className="flex-1 space-y-5 overflow-y-auto px-3 py-2">
+    <nav aria-label="Main" className="space-y-5">
       {groups.map((group) => {
         const items = group.items.filter((item) => !item.show || item.show(user));
         if (items.length === 0) return null;
         return (
-          <div key={group.label ?? "main"}>
-            {group.label && <p className="mb-1 px-3 text-xs text-ink-soft">{group.label}</p>}
+          <div key={group.label}>
+            <p className="mb-1 px-3 text-xs text-ink-soft">{group.label}</p>
             <ul className="space-y-0.5">
               {items.map(({ href, label, icon: Icon }) => {
                 const active = pathname === href || pathname.startsWith(`${href}/`);
@@ -152,7 +153,15 @@ export function AppShell({ isDemo, children }: { isDemo: boolean; children: Reac
             <X className="size-4" />
           </button>
         </div>
-        <Navigation onNavigate={closeMenu} />
+        <div className="px-3 pb-3">
+          <ButtonLink href="/chat" variant="secondary" className="w-full" onClick={closeMenu}>
+            <Plus /> New conversation
+          </ButtonLink>
+        </div>
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-2">
+          <Navigation onNavigate={closeMenu} />
+          <ConversationList onNavigate={closeMenu} />
+        </div>
         {isDemo && (
           <p className="mx-4 mb-3 rounded-md bg-warn-tint px-3 py-2 text-xs text-warn">
             Demo data. Scores, costs and training runs are samples, not real results.

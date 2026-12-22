@@ -50,6 +50,15 @@ test("shows the calculation and highlights the cited row", async ({ page }) => {
   await expect(page.locator("tr[data-cited]")).toBeVisible();
 });
 
+test("lists conversations in the sidebar and starts a new one", async ({ page }) => {
+  await signIn(page, "Rahul");
+  await ask(page, "How is the baseline set for a new facility?");
+  await page.getByRole("link", { name: "New conversation" }).click();
+  await expect(page.getByRole("heading", { name: /What do you need to know/ })).toBeVisible();
+  await page.getByRole("link", { name: "How is the baseline set for a new facility?" }).first().click();
+  await expect(page.getByText("Sources checked")).toBeVisible();
+});
+
 test("stops an answer and offers to ask again", async ({ page }) => {
   await signIn(page, "Rahul");
   await page.getByLabel("Your question").fill("Are all our vendors compliant?");
@@ -192,6 +201,7 @@ test("works on a phone without sideways scrolling", async ({ page }) => {
     expect(overflow, path).toBeLessThanOrEqual(0);
   }
   await page.getByRole("button", { name: "Open menu" }).click();
+  await expect(page.getByRole("link", { name: "New conversation" })).toBeVisible();
   await page.getByRole("link", { name: "Training", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Training", exact: true })).toBeVisible();
 });
