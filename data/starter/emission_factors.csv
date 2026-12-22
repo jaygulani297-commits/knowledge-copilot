@@ -1,0 +1,6 @@
+factor_code,region,year,value,unit,method,source_publisher,notes
+GRID_ELEC,IN,2024,0.72,kgCO2e/kWh,location,CEA CO2 Baseline Database,"EXAMPLE value for the assessment, not the official figure"
+GRID_ELEC,IN,2025,0.71,kgCO2e/kWh,location,CEA CO2 Baseline Database,"EXAMPLE value for the assessment, not the official figure"
+DIESEL,GLOBAL,2025,2.68,kgCO2e/litre,,UK Government GHG conversion factors,"EXAMPLE value for the assessment, not the official figure"
+PETROL,GLOBAL,2025,2.35,kgCO2e/litre,,UK Government GHG conversion factors,"EXAMPLE value for the assessment, not the official figure"
+LPG,GLOBAL,2025,1.56,kgCO2e/litre,,UK Government GHG conversion factors,"EXAMPLE value for the assessment, not the official figure"
