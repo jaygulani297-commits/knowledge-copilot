@@ -92,6 +92,7 @@ function registerModel(job: StoredJob) {
     trained_by: job.created_by,
     created_at: new Date().toISOString(),
     published_at: null,
+    blocked_reason: null,
   });
   job.model_version_id = id;
 }

@@ -23,6 +23,9 @@ const metrics: { key: keyof Scores; label: string }[] = [
 
 function Gate({ comparison: { gate, model } }: { comparison: ModelComparison }) {
   // The check only matters for a version that could still be published.
+  if (model.blocked_reason) {
+    return <p className="rounded-md bg-bad-tint px-4 py-3 text-bad">{model.blocked_reason}</p>;
+  }
   if (model.shared || model.is_default) return null;
   return (
     <div className={cn("rounded-md px-4 py-3", gate.passed ? "bg-good-tint text-good" : "bg-warn-tint text-warn")}>

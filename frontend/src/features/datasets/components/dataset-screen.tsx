@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
 import { Page } from "@/components/ui/page";
-import { Empty, Loading, QueryView } from "@/components/ui/states";
+import { Empty, ErrorNote, Loading, QueryView } from "@/components/ui/states";
 import { Tabs, type Tab } from "@/components/ui/tabs";
 import { formatDateTime } from "@/lib/format";
 import { useDataset, useDatasetVersions } from "../api";
@@ -57,6 +57,8 @@ function FilesTab({ datasetId }: { datasetId: string }) {
               </div>
               {version.status === "processing" ? (
                 <Loading label="Reading the files, masking personal data and checking for problems" />
+              ) : version.status === "failed" ? (
+                <ErrorNote error={new Error("This version could not be processed. Upload the files again.")} />
               ) : (
                 <VersionView version={version} />
               )}

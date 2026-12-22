@@ -1,5 +1,6 @@
-import { EyeOff, FileWarning, Lock, ShieldAlert, type LucideIcon } from "lucide-react";
+import { EyeOff, FileWarning, Lock, ShieldAlert, Trash2, type LucideIcon } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Panel } from "@/components/ui/panel";
 import { Stat, StatRow } from "@/components/ui/stat";
@@ -7,7 +8,8 @@ import { Empty } from "@/components/ui/states";
 import { Cell, Table } from "@/components/ui/table";
 import { useUser } from "@/features/auth/session";
 import { accessGroupLabel, formatBytes, formatDate, formatNumber, shortHash } from "@/lib/format";
-import type { DatasetVersion, DatasetWarning } from "@/types/api";
+import type { DatasetVersion, DatasetWarning, SourceFile } from "@/types/api";
+import { DeleteFileDialog } from "./delete-file-dialog";
 
 const warningIcon: Record<DatasetWarning["kind"], LucideIcon> = {
   hidden_instruction: ShieldAlert,
@@ -19,6 +21,7 @@ const warningIcon: Record<DatasetWarning["kind"], LucideIcon> = {
 export function VersionView({ version }: { version: DatasetVersion }) {
   const user = useUser();
   const { summary, warnings, files } = version;
+  const [deleting, setDeleting] = useState<SourceFile | null>(null);
   return (
     <>
       <StatRow>
@@ -56,7 +59,7 @@ export function VersionView({ version }: { version: DatasetVersion }) {
         {files.length === 0 ? (
           <Empty title="No files in this version" />
         ) : (
-          <Table head={["File", "Who can see it", "Training", "Pages", "Size", "Added", "Checksum"]}>
+          <Table head={["File", "Who can see it", "Training", "Pages", "Size", "Added", "Checksum", ""]}>
             {files.map((file) => (
               <tr key={file.id}>
                 <Cell className="font-medium">
@@ -80,11 +83,23 @@ export function VersionView({ version }: { version: DatasetVersion }) {
                 <Cell className="font-mono text-xs text-ink-soft" title={file.sha256}>
                   {shortHash(file.sha256)}
                 </Cell>
+                <Cell>
+                  <button
+                    type="button"
+                    aria-label={`Delete ${file.file_name}`}
+                    title="Delete file"
+                    onClick={() => setDeleting(file)}
+                    className="rounded p-1.5 text-ink-soft hover:bg-bad-tint hover:text-bad"
+                  >
+                    <Trash2 className="size-4" />
+                  </button>
+                </Cell>
               </tr>
             ))}
           </Table>
         )}
       </Panel>
+      {deleting && <DeleteFileDialog file={deleting} onClose={() => setDeleting(null)} />}
     </>
   );
 }

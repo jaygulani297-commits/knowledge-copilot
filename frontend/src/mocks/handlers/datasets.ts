@@ -3,6 +3,7 @@ import type {
   Dataset,
   DatasetVersion,
   DatasetWarning,
+  ExamplePage,
   ExampleInput,
   ExampleStatus,
   FileKind,
@@ -198,6 +199,28 @@ function validateExample(input: Partial<ExampleInput>) {
   }
 }
 
+const PAGE_SIZE = 50;
+
+/** The cursor is the id of the last example already sent. */
+function pageOfExamples(datasetId: string, query: URLSearchParams): ExamplePage {
+  const term = query.get("q")?.toLowerCase() ?? "";
+  const status = query.get("status");
+  const matches = store.examples.filter(
+    (item) =>
+      item.dataset_id === datasetId &&
+      (!status || item.status === status) &&
+      `${item.question} ${item.answer} ${item.source_file}`.toLowerCase().includes(term),
+  );
+  const cursor = query.get("cursor");
+  const start = cursor ? matches.findIndex((item) => item.id === cursor) + 1 : 0;
+  const items = matches.slice(start, start + PAGE_SIZE);
+  return {
+    items,
+    total: matches.length,
+    next_cursor: start + PAGE_SIZE < matches.length ? items.at(-1)!.id : null,
+  };
+}
+
 export const datasetRoutes: Route[] = [
   {
     method: "GET",
@@ -250,10 +273,10 @@ export const datasetRoutes: Route[] = [
   {
     method: "GET",
     path: "/datasets/:id/examples",
-    handler: ({ params, user, store }) => {
+    handler: ({ params, query, user }) => {
       requireAdmin(user);
       findDataset(params.id, user);
-      return store.examples.filter((item) => item.dataset_id === params.id);
+      return pageOfExamples(params.id, query);
     },
   },
   {

@@ -33,6 +33,7 @@ export const models: StoredModel[] = [
     trained_by: "Platform team",
     created_at: "2026-12-19T09:00:00Z",
     published_at: "2026-12-19T13:00:00Z",
+    blocked_reason: null,
   },
   {
     ...sample,
@@ -46,6 +47,7 @@ export const models: StoredModel[] = [
     trained_by: "Priya",
     created_at: "2026-12-20T06:00:00Z",
     published_at: "2026-12-20T09:00:00Z",
+    blocked_reason: null,
   },
   {
     ...sample,
@@ -61,6 +63,7 @@ export const models: StoredModel[] = [
     trained_by: "Priya",
     created_at: "2026-12-21T10:00:00Z",
     published_at: "2026-12-21T10:30:00Z",
+    blocked_reason: null,
   },
   {
     ...sample,
@@ -74,6 +77,7 @@ export const models: StoredModel[] = [
     trained_by: "Priya",
     created_at: "2026-12-22T04:00:00Z",
     published_at: null,
+    blocked_reason: null,
   },
   {
     ...sample,
@@ -87,6 +91,7 @@ export const models: StoredModel[] = [
     trained_by: "Priya",
     created_at: "2026-12-22T05:00:00Z",
     published_at: null,
+    blocked_reason: null,
   },
   {
     ...sample,
@@ -101,6 +106,7 @@ export const models: StoredModel[] = [
     trained_by: "Elena",
     created_at: "2026-12-20T11:00:00Z",
     published_at: "2026-12-20T12:00:00Z",
+    blocked_reason: null,
   },
 ];
 

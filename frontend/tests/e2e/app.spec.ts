@@ -205,3 +205,18 @@ test("works on a phone without sideways scrolling", async ({ page }) => {
   await page.getByRole("link", { name: "Training", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Training", exact: true })).toBeVisible();
 });
+
+test("deleting a file shows what goes with it", async ({ page }) => {
+  await signIn(page, "Priya");
+  await page.goto("/datasets/ds_northwind");
+  const name = `delete-me-${Date.now()}.txt`;
+  await page.getByLabel("Files to upload").setInputFiles({
+    name,
+    mimeType: "text/plain",
+    buffer: Buffer.from(`Rainwater is collected at the gate ${Date.now()}.`),
+  });
+  await page.getByRole("button", { name: "Upload 1 file" }).click();
+  await page.getByRole("button", { name: `Delete ${name}` }).click({ timeout: 15_000 });
+  await page.getByRole("dialog").getByRole("button", { name: "Delete file" }).click();
+  await expect(page.getByRole("button", { name: `Delete ${name}` })).toHaveCount(0);
+});

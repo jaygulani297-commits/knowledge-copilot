@@ -103,6 +103,7 @@ export const modelRoutes: Route[] = [
     path: "/models/:id/publish",
     handler: async ({ params, request, user }) => {
       const model = findEditable(params.id, user);
+      if (model.blocked_reason) throw new HttpError(409, "blocked", model.blocked_reason);
       const { override_reason } = (await request.json()) as { override_reason?: string };
       const current = currentDefault(user);
       const isRollback = model.published_at !== null;

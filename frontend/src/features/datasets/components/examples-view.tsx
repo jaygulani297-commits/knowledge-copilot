@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Pencil, Plus, Trash2, Undo2 } from "lucide-react";
-import { useState } from "react";
+import { useDeferredValue, useState } from "react";
 import { Badge, type Tone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -136,9 +136,11 @@ function ExampleRow({ example, onEdit }: { example: TrainingExample; onEdit: () 
 }
 
 export function ExamplesView({ datasetId }: { datasetId: string }) {
-  const examples = useExamples(datasetId);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<ExampleStatus | "all">("all");
+  const term = useDeferredValue(search.trim());
+  const examples = useExamples(datasetId, term, status);
+  const filtered = term !== "" || status !== "all";
   const [editing, setEditing] = useState<TrainingExample | "new" | null>(null);
 
   return (
@@ -168,22 +170,18 @@ export function ExamplesView({ datasetId }: { datasetId: string }) {
         </Button>
       </div>
       <QueryView query={examples}>
-        {(all) => {
-          const term = search.trim().toLowerCase();
-          const shown = all.filter(
-            (item) =>
-              (status === "all" || item.status === status) &&
-              `${item.question} ${item.answer} ${item.source_file}`.toLowerCase().includes(term),
-          );
+        {({ pages }) => {
+          const shown = pages.flatMap((page) => page.items);
+          const total = pages[0].total;
           return (
             <Panel
-              title={plural(shown.length, "example")}
+              title={plural(total, "example")}
               description="Test-only examples measure the model and are never used to train it."
               flush
             >
               {shown.length === 0 ? (
-                <Empty title={all.length ? "No examples match" : "No examples yet"}>
-                  {all.length ? "Try another word or show all examples." : "Add one by hand to get started."}
+                <Empty title={filtered ? "No examples match" : "No examples yet"}>
+                  {filtered ? "Try another word or show all examples." : "Add one by hand to get started."}
                 </Empty>
               ) : (
                 <ul className="divide-y divide-line border-t border-line">
@@ -191,6 +189,21 @@ export function ExamplesView({ datasetId }: { datasetId: string }) {
                     <ExampleRow key={example.id} example={example} onEdit={() => setEditing(example)} />
                   ))}
                 </ul>
+              )}
+              {examples.hasNextPage && (
+                <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3 text-sm">
+                  <span className="text-ink-soft tabular-nums">
+                    Showing {shown.length} of {total}
+                  </span>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={examples.isFetchingNextPage}
+                    onClick={() => examples.fetchNextPage()}
+                  >
+                    Show more
+                  </Button>
+                </div>
               )}
             </Panel>
           );

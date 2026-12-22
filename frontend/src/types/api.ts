@@ -86,6 +86,14 @@ export interface UploadResult {
   unchanged: string[];
 }
 
+/** What deleting a file takes with it. Shown before the admin confirms. */
+export interface DeleteImpact {
+  file_name: string;
+  examples: number;
+  model_versions: { id: string; name: string; is_default: boolean }[];
+  running_jobs: string[];
+}
+
 export type ExampleStatus = "pending" | "kept" | "removed";
 export type ExampleOrigin = "generated" | "uploaded" | "feedback";
 export type ExampleSplit = "train" | "test";
@@ -109,6 +117,13 @@ export interface ExampleInput {
   source_file: string;
   location: string;
   quote: string;
+}
+
+export interface ExamplePage {
+  items: TrainingExample[];
+  /** Number of examples that match the search and filter, across all pages. */
+  total: number;
+  next_cursor: string | null;
 }
 
 /* ---------- Training ---------- */
@@ -210,6 +225,8 @@ export interface ModelVersion {
   trained_by: string;
   created_at: string;
   published_at: string | null;
+  /** Set when the version must never be published again, such as after its data was deleted. */
+  blocked_reason: string | null;
 }
 
 export interface GateResult {
@@ -277,6 +294,8 @@ export interface Message {
   sources?: AnswerSource[];
   helper_calls?: HelperCall[];
   request_id?: string;
+  /** The AI was slow or down, so this answer only quotes the sources. */
+  degraded?: boolean;
   feedback?: { rating: FeedbackRating; reason: string } | null;
 }
 

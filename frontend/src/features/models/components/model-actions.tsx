@@ -15,7 +15,7 @@ export function ModelActions({ comparison }: { comparison: ModelComparison }) {
   const retire = useRetireModel();
   const [dialog, setDialog] = useState<"publish" | "retire" | null>(null);
   const [reason, setReason] = useState("");
-  if (model.shared || model.is_default) return null;
+  if (model.shared || model.is_default || model.blocked_reason) return null;
 
   const isRollback = model.published_at !== null;
   const needsReason = !gate.passed && !isRollback;

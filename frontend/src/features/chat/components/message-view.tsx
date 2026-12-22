@@ -97,7 +97,11 @@ export function AssistantMessage({
       )}
 
       <footer className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
-        {status && <Badge tone={status.tone}>{status.label}</Badge>}
+        {message.degraded ? (
+          <Badge tone="warn">AI unavailable, showing sources only</Badge>
+        ) : (
+          status && <Badge tone={status.tone}>{status.label}</Badge>
+        )}
         <span>{message.model_version}</span>
         <span className="ml-auto flex items-center gap-1">
           {canManageModels(user) && (
