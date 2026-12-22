@@ -21,7 +21,7 @@ export function LoginScreen() {
   const signIn = useSignIn();
 
   return (
-    <main className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
+    <main className="grid min-h-dvh grid-cols-1 lg:grid-cols-[1.1fr_1fr]">
       <section className="flex flex-col justify-center bg-brand-deep px-6 py-12 text-white sm:px-14">
         <Image src="/logo-white.svg" alt="Knowledge Copilot" width={3055} height={436} priority className="h-8 w-auto self-start" />
         <h1 className="mt-8 max-w-md text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">

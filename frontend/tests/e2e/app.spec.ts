@@ -194,7 +194,7 @@ test("the platform team sees counts for each customer", async ({ page }) => {
 test("works on a phone without sideways scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 760 });
   await signIn(page, "Priya");
-  for (const path of ["/chat", "/datasets/ds_northwind", "/training/job_done", "/models/mv_nw2", "/dashboard"]) {
+  for (const path of ["/login", "/chat", "/datasets/ds_northwind", "/training/job_done", "/models/mv_nw2", "/dashboard"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
