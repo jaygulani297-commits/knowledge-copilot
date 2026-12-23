@@ -1,34 +1,12 @@
 import { Router, type Request, type Response } from "express";
-import type { ChatEvent, Message, ModelVersion, User } from "@contract";
-import { answerQuestion, SEARCH_ONLY } from "../chat/answer";
+import type { ChatEvent, Message, User } from "@contract";
+import { answerQuestion } from "../chat/answer";
 import { asCustomer, newId, type Db } from "../db";
 import { HttpError, limited, notFound, param, text, userOf } from "../http";
 import { rateLimit } from "../limits";
+import { modelsFor } from "./training";
 
 export const chat = Router();
-
-/** Stands in for the model registry until training and serving exist. */
-const searchOnly: ModelVersion = {
-  id: "mv_search",
-  name: SEARCH_ONLY,
-  shared: true,
-  is_default: true,
-  base_model: "No model yet: quotes sources",
-  dataset_name: "None",
-  dataset_version: 0,
-  job_id: null,
-  status: "published",
-  scores: { correct: 0, supported: 0, not_found: 0, refusal: 0, leaks: 0 },
-  sha256: "none",
-  trained_by: "Not trained",
-  created_at: "2026-12-22T00:00:00Z",
-  published_at: "2026-12-22T00:00:00Z",
-  blocked_reason: "This is search without a model. It has not been trained or evaluated.",
-};
-
-chat.get("/models", (_request, response) => {
-  response.json([searchOnly]);
-});
 
 const columns = `id, conversation_id, role, content, created_at, status, model_version, sources,
   helper_calls, request_id, degraded, feedback`;
@@ -94,9 +72,6 @@ async function ask(request: Request, response: Response) {
   const question = limited(request.body?.content, "question", 1000);
   if (!question) throw new HttpError(400, "empty_question", "Type a question first.");
   const model = text(request.body?.model_version_id);
-  if (model && model !== searchOnly.id) {
-    throw new HttpError(409, "model_unavailable", "This version is no longer published. Choose another.");
-  }
 
   const started = Date.now();
   // The whole answer is saved before streaming, so stopping the stream never leaves half a record.
@@ -106,7 +81,13 @@ async function ask(request: Request, response: Response) {
       "SELECT content FROM messages WHERE conversation_id = $1 AND role = 'user' ORDER BY seq DESC LIMIT 1",
       [conversation.id],
     );
-    const answer = await answerQuestion(db, user, question, earlier.rows[0]?.content ?? "");
+    const published = (await modelsFor(db, user)).filter((row) => row.status === "published");
+    const chosen = model ? published.find((row) => row.id === model) : published.find((row) => row.is_default);
+    if (model && !chosen) {
+      throw new HttpError(409, "model_unavailable", "This version is no longer published. Choose another.");
+    }
+    const answer = await answerQuestion(db, user, question, earlier.rows[0]?.content ?? "",
+      chosen && { id: chosen.id, sha256: chosen.sha256 });
     const userRow = await db.query(
       `INSERT INTO messages (id, customer_id, conversation_id, role, content, created_at)
        VALUES ($1,$2,$3,'user',$4,$5) RETURNING ${columns}`,
@@ -116,13 +97,13 @@ async function ask(request: Request, response: Response) {
       question,
       retrieved: answer.retrieved,
       checks: answer.checks,
-      timings: [{ step: "Search, calculate and check quotes", ms: Date.now() - started }],
+      timings: [{ step: "Search, answer and check quotes", ms: Date.now() - started }],
     };
     const answerRow = await db.query(
       `INSERT INTO messages (id, customer_id, conversation_id, role, content, status, model_version,
          sources, helper_calls, request_id, degraded, trace)
        VALUES ($1,$2,$3,'assistant',$4,$5,$6,$7,$8,$9,$10,$11) RETURNING ${columns}`,
-      [newId("msg"), user.customer_id, conversation.id, answer.content, answer.status, SEARCH_ONLY,
+      [newId("msg"), user.customer_id, conversation.id, answer.content, answer.status, chosen && answer.model !== "search-only" ? chosen.name : answer.model,
         JSON.stringify(answer.sources), JSON.stringify(answer.helper_calls), requestId, answer.degraded,
         JSON.stringify(trace)],
     );

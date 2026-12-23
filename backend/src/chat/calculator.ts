@@ -1,4 +1,4 @@
-import type { User } from "@contract";
+import type { HelperCall, User } from "@contract";
 import type { Db } from "../db";
 import { findRows, type Passage } from "./search";
 
@@ -12,6 +12,8 @@ export interface Calculated {
   content: string;
   citations: { passage: Passage; quote: string }[];
   call?: { activity: string; activitySource: number | null; factor: string; factorSource: number; result: string };
+  /** Used instead of `call` when there are more than two inputs. */
+  helper?: HelperCall;
 }
 
 const MONTHS = ["january", "february", "march", "april", "may", "june",
@@ -63,6 +65,94 @@ export function amountIn(text: string) {
   const value = Number(found[1].replaceAll(",", ""));
   const unit = found[2].toLowerCase();
   return { value: unit === "mwh" ? value * 1000 : value, electric: unit.endsWith("wh") };
+}
+
+/** Every month named, in order. "April to June 2025" gives the year to April as well. */
+export function monthsIn(text: string) {
+  const found = [...text.matchAll(new RegExp(`\\b(${MONTHS.join("|")})\\b(?:\\s+(20\\d\\d))?`, "gi"))];
+  let year = 0;
+  return found
+    .reverse()
+    .map((match) => {
+      year = Number(match[2]) || year;
+      const index = MONTHS.indexOf(match[1].toLowerCase());
+      const name = MONTHS[index][0].toUpperCase() + MONTHS[index].slice(1);
+      return { key: `${year}-${String(index + 1).padStart(2, "0")}`, year, index, label: `${name} ${year}` };
+    })
+    .reverse()
+    .filter((month) => month.year);
+}
+
+export const percentChange = (from: number, to: number) => Math.round(((to - from) / from) * 1000) / 10;
+
+/** All months from the first to the last, at most a year. */
+function span(first: { year: number; index: number }, last: { year: number; index: number }) {
+  const count = Math.min(12, (last.year - first.year) * 12 + last.index - first.index + 1);
+  return Array.from({ length: Math.max(0, count) }, (_, i) => {
+    const index = (first.index + i) % 12;
+    const year = first.year + Math.floor((first.index + i) / 12);
+    return `${year}-${String(index + 1).padStart(2, "0")}`;
+  });
+}
+
+/** Totals over a period and percentage change between two months, from the facility's own rows. */
+async function acrossMonths(db: Db, user: User, question: string, context: string): Promise<Calculated | null> {
+  const isChange = /percent|%|\bchange|increase|decrease|compar/i.test(context);
+  const isTotal = /\btotal\b|\bsum\b|altogether|combined/i.test(context);
+  const months = monthsIn(monthsIn(question).length >= 2 ? question : context);
+  if ((!isChange && !isTotal) || months.length < 2) return null;
+  const facility = await facilityIn(db, user, context);
+  const fuel = fuelIn(question) ?? fuelIn(context) ?? (/emission/i.test(context) ? "GRID_ELEC" : null);
+  if (!facility || !fuel) return clarify("Which facility and which of electricity, diesel, petrol or LPG do you mean?");
+
+  const [first, last] = [...months.slice(0, 2)].sort((a, b) => a.key.localeCompare(b.key));
+  const keys = isChange ? [first.key, last.key] : span(first, last);
+  const emissionsAsked = /emission|tco2e|co2/i.test(context);
+  const { column, unit } = FUELS[fuel];
+  const factors = emissionsAsked ? await factorsFor(db, user, fuel) : [];
+  const rows: { passage: Passage; value: number; amount: number }[] = [];
+  for (const key of keys) {
+    const [row] = await findRows(db, user, `facility_code ${facility.facility_code} |`, `month ${key} |`);
+    const amount = Number(row && fields(row.text)[column]);
+    const factor = emissionsAsked ? factorForYear(factors, Number(key.slice(0, 4))) : null;
+    // A total with a month missing would be wrong, so there is no answer at all.
+    if (!row || !Number.isFinite(amount) || (emissionsAsked && !factor)) return missing;
+    rows.push({ passage: row, amount, value: factor ? toTonnes(amount, Number(factor.value)) : amount });
+  }
+
+  const measure = emissionsAsked ? "tCO2e" : unit;
+  const show = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: 2 });
+  const citations = rows.map((row) => ({ passage: row.passage, quote: `${column} ${fields(row.passage.text)[column]}` }));
+  if (emissionsAsked) {
+    const factor = factorForYear(factors, first.year)!;
+    citations.push({ passage: factor.passage, quote: factor.passage.text });
+  }
+  const marks = citations.map((_, i) => `[${i + 1}]`).join(" ");
+  const what = emissionsAsked ? FUELS[fuel].label : fuel === "GRID_ELEC" ? "electricity use" : `${fuel.toLowerCase()} use`;
+
+  let content: string;
+  let result: string;
+  if (isChange) {
+    const [from, to] = rows;
+    if (!from.value) return missing;
+    const change = percentChange(from.value, to.value);
+    result = `${change > 0 ? "+" : ""}${change}%`;
+    content = `${facility.name}: ${what} went from ${show(from.value)} ${measure} in ${first.label} to ${show(to.value)} ${measure} in ${last.label}, a change of ${result} ${marks}.`;
+  } else {
+    const total = Math.round(rows.reduce((sum, row) => sum + row.value, 0) * 100) / 100;
+    result = `${show(total)} ${measure}`;
+    content = `${facility.name}: total ${what} from ${first.label} to ${last.label} was ${result}, over ${rows.length} months ${marks}.`;
+  }
+  return {
+    status: "answered",
+    content,
+    citations,
+    helper: {
+      name: isChange ? "percent_change" : "sum_over_months",
+      inputs: rows.map((row, i) => ({ label: keys[i], value: `${show(row.amount)} ${unit}`, source_id: i + 1 })),
+      result,
+    },
+  };
 }
 
 async function factorsFor(db: Db, user: User, fuel: Fuel) {
@@ -127,10 +217,18 @@ export async function calculate(db: Db, user: User, question: string, earlier: s
 
   const followUp = /^(and|what about|how about)\b/i.test(question.trim());
   const context = followUp ? `${question} ${earlier}` : question;
+  const series = await acrossMonths(db, user, question, context);
+  if (series) return series;
   const fuel = fuelIn(question) ?? fuelIn(context);
   const month = monthIn(context);
   const amount = amountIn(question);
   const wantsEmissions = /emission|tco2e|co2/i.test(context);
+
+  // "How many emissions did we have?" cannot be answered until it says which.
+  if (!amount && !month && /\b(how (much|many)|what (were|was|are|is))\b.*\b(our|we|my)\b|\bemissions did we\b/i.test(question)
+      && /emission/i.test(question) && !/target|budget|factor|scope 3/i.test(question)) {
+    return clarify("Which facility, month and scope do you mean? For example: “Pune Plant’s Scope 2 emissions in April 2025”.");
+  }
 
   if (amount && wantsEmissions) {
     const chosen: Fuel | null = amount.electric ? "GRID_ELEC" : fuel === "GRID_ELEC" ? null : fuel;
@@ -140,6 +238,22 @@ export async function calculate(db: Db, user: User, question: string, earlier: s
     }
     const factor = factorForYear(await factorsFor(db, user, chosen), month?.year);
     return factor ? emissions("Your amount", chosen, amount.value, factor, null) : missing;
+  }
+
+  // "How many litres of diesel did Pune Plant use in April 2025?" is a row lookup, not for a model.
+  const asksForUse = /how (many|much)\b.*\b(litres?|liters?|kwh|diesel|petrol|lpg|electricity)\b/i.test(question);
+  if (asksForUse && month && fuel && !wantsEmissions) {
+    const facility = await facilityIn(db, user, context);
+    if (!facility) return null;
+    const [row] = await findRows(db, user, `facility_code ${facility.facility_code} |`, `month ${month.key} |`);
+    const { column, unit } = FUELS[fuel];
+    const value = Number(row && fields(row.text)[column]);
+    if (!row || !Number.isFinite(value)) return missing;
+    return {
+      status: "answered",
+      content: `${facility.name} used ${value.toLocaleString("en-US")} ${unit} in ${month.label} [1].`,
+      citations: [{ passage: row, quote: `${column} ${fields(row.text)[column]}` }],
+    };
   }
 
   if (month && wantsEmissions) {

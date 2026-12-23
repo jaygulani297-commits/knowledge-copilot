@@ -19,7 +19,20 @@ const columns = `p.id, p.file_id, f.file_name, f.sha256, p.page, p.sheet, p.row_
 const visible = `FROM passages p JOIN source_files f ON f.id = p.file_id
   WHERE f.status = 'ready' AND p.customer_id IN ($1, 'shared') AND f.access_group = ANY($2)`;
 
-export async function searchText(db: Db, user: User, question: string, limit = 5) {
+/** A passage that defines a term usually spells it out, so search for the words too. */
+const TERMS: [RegExp, string][] = [
+  [/\bESG\b/i, "environmental social governance"],
+  [/\bBRSR\b/i, "business responsibility sustainability report"],
+  [/\bGHG\b/i, "greenhouse gas"],
+  [/\bGRI\b/i, "global reporting initiative"],
+];
+
+export async function searchText(db: Db, user: User, asked: string, limit = 5) {
+  // Only for "what is X" questions: in longer ones the extra words would dilute the match.
+  const definition = /^\s*(what\s+(is|are|does)|define|meaning of)\b/i.test(asked) && asked.split(/\s+/).length <= 6;
+  const question = definition
+    ? [asked, ...TERMS.filter(([term]) => term.test(asked)).map(([, words]) => words)].join(" ")
+    : asked;
   const result = await db.query<Passage & { score: number; hits: number }>(
     `WITH q AS (
        SELECT tsvector_to_array(to_tsvector('english', $3)) AS words,
@@ -34,7 +47,9 @@ export async function searchText(db: Db, user: User, question: string, limit = 5
        ) m
       WHERE f.status = 'ready' AND p.customer_id IN ($1, 'shared') AND f.access_group = ANY($2)
         AND p.row_no IS NULL AND p.search @@ q.query
-      ORDER BY score DESC, ts_rank_cd(p.search, q.query) DESC, p.id
+      -- The organisation's own files win over the public library when both match about as well.
+      ORDER BY m.hits::float / greatest(cardinality(q.words), 1) + CASE WHEN p.customer_id = $1 THEN 0.2 ELSE 0 END DESC,
+        ts_rank_cd(p.search, q.query) DESC, p.id
       LIMIT $4`,
     [user.customer_id, user.access_groups, question, limit],
   );

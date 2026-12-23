@@ -21,6 +21,10 @@ export const config = {
   jwtSecret: new TextEncoder().encode(jwtSecret),
   demoLogin: process.env.DEMO_LOGIN === "true",
   secureCookies: process.env.NODE_ENV === "production",
+  /** Empty means no model is served and chat only quotes sources. */
+  modelUrl: process.env.MODEL_URL ?? "",
+  modelTimeoutMs: Number(process.env.MODEL_TIMEOUT_MS ?? 60_000),
+  modelsDir: resolve(process.env.MODELS_DIR ?? "../data/models"),
   port: Number(process.env.PORT ?? 4000),
   storageDir: resolve(process.env.STORAGE_DIR ?? "./storage"),
   pythonBin: resolve(process.env.PYTHON_BIN ?? "../ml/.venv/bin/python"),
