@@ -187,8 +187,10 @@ test("customers are kept apart", async ({ page }) => {
 test("the platform team sees counts for each customer", async ({ page }) => {
   await signIn(page, "Sam");
   await page.getByRole("link", { name: "Customers" }).click();
-  await expect(page.getByRole("cell", { name: "Northwind Components" })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "Eastfield Textiles" })).toBeVisible();
+  // Names appear again in the training tables below the counts.
+  await expect(page.getByRole("cell", { name: "Northwind Components" }).first()).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Eastfield Textiles" }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Training and version audit" })).toBeVisible();
 });
 
 test("works on a phone without sideways scrolling", async ({ page }) => {

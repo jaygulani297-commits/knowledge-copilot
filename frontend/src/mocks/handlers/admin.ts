@@ -94,6 +94,34 @@ export const adminRoutes: Route[] = [
   },
   {
     method: "GET",
+    path: "/admin/platform/training",
+    handler: ({ user, store }) => {
+      requirePlatformAdmin(user);
+      const name = (id: string) => store.users.find((item) => item.customer_id === id)?.customer_name ?? id;
+      return {
+        runs: store.jobs.map((job) => ({
+          id: job.id,
+          customer_name: name(job.customer_id),
+          model: job.name,
+          preset: job.preset,
+          status: job.stopped?.status ?? "completed",
+          gpu: job.gpu,
+          code_version: job.code_version,
+          cost_usd: 0,
+          started_by: job.created_by,
+          created_at: job.created_at,
+          minutes: null,
+          version_status: store.models.find((model) => model.id === job.model_version_id)?.status ?? null,
+          correct: store.models.find((model) => model.id === job.model_version_id)?.scores.correct ?? null,
+        })),
+        audit: store.activity
+          .filter((item) => /training|version/i.test(item.action))
+          .map(({ customer_id, detail: _detail, ...entry }) => ({ ...entry, customer_name: name(customer_id) })),
+      };
+    },
+  },
+  {
+    method: "GET",
     path: "/admin/activity",
     handler: ({ user, store }) => {
       requireAdmin(user);

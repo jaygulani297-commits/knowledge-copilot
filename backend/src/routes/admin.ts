@@ -1,5 +1,5 @@
 import { Router } from "express";
-import type { AnswerTrace, CustomerUsage, FeedbackItem, UsageReport, User } from "@contract";
+import type { AnswerTrace, CustomerUsage, FeedbackItem, PlatformTraining, UsageReport, User } from "@contract";
 import { asCustomer, logActivity, newId, owner, type Db } from "../db";
 import { adminOf, HttpError, limited, notFound, param, userOf } from "../http";
 
@@ -56,12 +56,37 @@ admin.get("/admin/customers", async (_request, response) => {
     `SELECT c.id AS customer_id, c.name,
        (SELECT count(*)::int FROM users WHERE customer_id = c.id) AS users,
        (SELECT count(*)::int FROM datasets WHERE customer_id = c.id) AS datasets,
-       0 AS models,
+       (SELECT count(*)::int FROM model_versions WHERE customer_id = c.id) AS models,
        (SELECT count(*)::int FROM messages WHERE customer_id = c.id AND role = 'assistant') AS questions,
-       0 AS training_jobs
+       (SELECT count(*)::int FROM training_jobs WHERE customer_id = c.id) AS training_jobs
      FROM customers c WHERE c.id NOT IN ('platform', 'shared') ORDER BY c.id`,
   );
   response.json(result.rows);
+});
+
+/** The training audit across organisations: no data set names, files, questions or reasons. */
+admin.get("/admin/platform/training", async (_request, response) => {
+  if (userOf(response).role !== "platform_admin") {
+    throw new HttpError(403, "forbidden", "Only the platform team can see this.");
+  }
+  const runs = await owner.query(
+    `SELECT j.id, c.name AS customer_name, j.name AS model, j.preset, j.status, j.gpu, j.code_version, j.cost_usd,
+       j.created_by AS started_by, j.created_at,
+       round(extract(epoch FROM j.finished_at - j.started_at) / 60)::int AS minutes,
+       m.status AS version_status, (m.scores->>'correct')::int AS correct
+     FROM training_jobs j JOIN customers c ON c.id = j.customer_id
+     LEFT JOIN model_versions m ON m.id = j.model_version_id
+     ORDER BY j.created_at DESC LIMIT 100`,
+  );
+  const audit = await owner.query(
+    `SELECT a.id, a.at, c.name AS customer_name, a.actor, a.action, a.target
+       FROM activity a JOIN customers c ON c.id = a.customer_id
+      WHERE a.action IN ('Started training', 'Cancelled training', 'Resumed training',
+        'Published a version', 'Rolled back to a version', 'Retired a version')
+      ORDER BY a.seq DESC LIMIT 100`,
+  );
+  const report: PlatformTraining = { runs: runs.rows, audit: audit.rows };
+  response.json(report);
 });
 
 admin.get("/admin/activity", async (_request, response) => {

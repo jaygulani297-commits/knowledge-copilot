@@ -369,6 +369,38 @@ export interface CustomerUsage {
   training_jobs: number;
 }
 
+/** A training run as the platform team sees it: the run, never the customer's data. */
+export interface PlatformRun {
+  id: string;
+  customer_name: string;
+  model: string;
+  preset: Preset;
+  status: JobStatus;
+  gpu: string;
+  code_version: string;
+  cost_usd: number;
+  started_by: string;
+  created_at: string;
+  minutes: number | null;
+  version_status: ModelStatus | null;
+  correct: number | null;
+}
+
+/** Training and version actions across organisations. */
+export interface PlatformAuditEntry {
+  id: string;
+  at: string;
+  customer_name: string;
+  actor: string;
+  action: string;
+  target: string;
+}
+
+export interface PlatformTraining {
+  runs: PlatformRun[];
+  audit: PlatformAuditEntry[];
+}
+
 export interface ActivityEntry {
   id: string;
   at: string;

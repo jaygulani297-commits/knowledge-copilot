@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { http } from "@/lib/http";
-import type { ActivityEntry, AnswerTrace, CustomerUsage, FeedbackItem, UsageReport } from "@/types/api";
+import type { ActivityEntry, AnswerTrace, CustomerUsage, FeedbackItem, PlatformTraining, UsageReport } from "@/types/api";
 
 // Chatting and training change these numbers, so every visit asks again.
 const fresh = { staleTime: 0 } as const;
@@ -11,6 +11,14 @@ export function useUsage() {
 
 export function useCustomers() {
   return useQuery({ queryKey: ["customers"], queryFn: () => http<CustomerUsage[]>("/admin/customers"), ...fresh });
+}
+
+export function usePlatformTraining() {
+  return useQuery({
+    queryKey: ["platform-training"],
+    queryFn: () => http<PlatformTraining>("/admin/platform/training"),
+    ...fresh,
+  });
 }
 
 export function useActivity() {
