@@ -1,0 +1,12 @@
+[
+  {"file": "ghg_corporate_standard.pdf", "title": "GHG Protocol Corporate Standard", "publisher": "WRI / WBCSD", "url": "https://ghgprotocol.org/sites/default/files/standards/ghg-protocol-revised.pdf"},
+  {"file": "ghg_scope2_guidance.pdf", "title": "GHG Protocol Scope 2 Guidance", "publisher": "WRI / WBCSD", "url": "https://ghgprotocol.org/sites/default/files/2023-03/Scope%202%20Guidance.pdf"},
+  {"file": "gri_305_emissions.pdf", "title": "GRI 305: Emissions 2016", "publisher": "GRI", "url": "https://globalreporting.org/pdf.ashx?id=12510"},
+  {"file": "brsr_format.pdf", "title": "BRSR format (Annexure I)", "publisher": "SEBI", "url": "https://www.sebi.gov.in/sebi_data/commondocs/may-2021/Business%20responsibility%20and%20sustainability%20reporting%20by%20listed%20entitiesAnnexure1_p.PDF"},
+  {"file": "brsr_guidance_note.pdf", "title": "BRSR guidance note (Annexure II)", "publisher": "SEBI", "url": "https://www.sebi.gov.in/sebi_data/commondocs/may-2021/Business%20responsibility%20and%20sustainability%20reporting%20by%20listed%20entitiesAnnexure2_p.PDF"},
+  {"file": "brsr_core_2023.pdf", "title": "BRSR Core format (2023)", "publisher": "SEBI", "url": "https://www.sebi.gov.in/sebi_data/commondocs/jul-2023/Annexure_I-Format-of-BRSR-Core_p.pdf"},
+  {"file": "gri_brsr_linkage.pdf", "title": "Linking the GRI Standards and the SEBI BRSR Framework", "publisher": "GRI", "url": "https://www.globalreporting.org/media/ioqnxtmx/sebi_brsb_gri_linkage_doc.pdf"},
+  {"file": "epa_factors_hub_2025.pdf", "title": "GHG Emission Factors Hub 2025", "publisher": "US EPA", "url": "https://www.epa.gov/system/files/documents/2025-01/ghg-emission-factors-hub-2025.pdf"},
+  {"file": "uk_conversion_factors_2025_condensed.xlsx", "title": "UK GHG conversion factors 2025 (condensed)", "publisher": "UK Government", "url": "https://assets.publishing.service.gov.uk/media/6846a4e6d25e6f6afd4c0180/ghg-conversion-factors-2025-condensed-set.xlsx"},
+  {"file": "cea_baseline_user_guide.pdf", "title": "CO2 Baseline Database User Guide, version 19.0", "publisher": "CEA, Government of India", "url": "https://cea.nic.in/api/cdm-report-version/view-pdf/en/74"}
+]
