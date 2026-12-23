@@ -3,12 +3,14 @@ import { createHash } from "node:crypto";
 import { promisify } from "node:util";
 import { config } from "../config";
 import { asCustomer, newId, owner } from "../db";
+import { generateExamples } from "../training/generate";
 
 const run = promisify(execFile);
 
 interface Job {
   id: string;
   customer_id: string;
+  kind: "ingest" | "generate";
   payload: { file_id: string };
   attempts: number;
 }
@@ -89,10 +91,12 @@ export async function runOneJob() {
     `UPDATE jobs SET status = 'running', locked_at = now(), attempts = attempts + 1
       WHERE id = (
         SELECT id FROM jobs
-         WHERE (status = 'queued' AND run_after <= now())
-            OR (status = 'running' AND locked_at < now() - interval '10 minutes')
-         ORDER BY id FOR UPDATE SKIP LOCKED LIMIT 1)
-      RETURNING id, customer_id, payload, attempts`,
+         WHERE (kind = 'ingest' OR (kind = 'generate' AND $1)) AND ((status = 'queued' AND run_after <= now())
+            OR (status = 'running' AND locked_at < now() - interval '30 minutes'))
+         -- Reading a file comes before writing examples, so new files become searchable quickly.
+         ORDER BY kind = 'generate', id FOR UPDATE SKIP LOCKED LIMIT 1)
+      RETURNING id, customer_id, kind, payload, attempts`,
+    [config.modelUrl !== ""],
   );
   const job = claimed.rows[0];
   if (!job) return false;
@@ -102,6 +106,17 @@ export async function runOneJob() {
       "UPDATE jobs SET status = $2, error = $3, run_after = now() + make_interval(secs => $4) WHERE id = $1",
       [job.id, status, error, delaySeconds],
     );
+  if (job.kind === "generate") {
+    try {
+      const kept = await generateExamples(job.customer_id, job.payload.file_id);
+      console.log(`job ${job.id}: ${kept} examples drafted`);
+      await finish("done");
+    } catch (error) {
+      console.error(`job ${job.id} attempt ${job.attempts} failed:`, (error as Error).message);
+      await finish(job.attempts < MAX_ATTEMPTS ? "queued" : "dead", (error as Error).message, 30);
+    }
+    return true;
+  }
   const file = (
     await owner.query("SELECT file_name, storage_path FROM source_files WHERE id = $1 AND customer_id = $2", [
       job.payload.file_id,
@@ -115,6 +130,13 @@ export async function runOneJob() {
 
   try {
     await save(job, await parse(file.storage_path, file.file_name), file.file_name);
+    if (job.customer_id !== "shared") {
+      await owner.query(
+        `INSERT INTO jobs (customer_id, kind, payload, idempotency_key)
+         VALUES ($1, 'generate', $2, $3) ON CONFLICT (idempotency_key) DO NOTHING`,
+        [job.customer_id, job.payload, `generate:${job.payload.file_id}`],
+      );
+    }
     await finish("done");
   } catch (error) {
     const rejected = error instanceof Rejected;

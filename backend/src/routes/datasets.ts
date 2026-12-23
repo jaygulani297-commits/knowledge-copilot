@@ -160,7 +160,7 @@ datasets.get("/datasets/:id/versions", async (request, response) => {
   );
 });
 
-async function storeUpload(user: User, datasetId: string, files: Express.Multer.File[], access: AccessGroup) {
+export async function storeUpload(user: User, datasetId: string, files: Express.Multer.File[], access: AccessGroup) {
   return asCustomer(user.customer_id, async (db) => {
     // Locking the data set stops two uploads from taking the same version number.
     const dataset = await findDataset(db, datasetId, true);
