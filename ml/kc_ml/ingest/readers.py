@@ -40,25 +40,53 @@ def _shape(line: str) -> str:
     return re.sub(r"\d+", "#", line)
 
 
+def _gutter(page) -> float | None:
+    """The x position of the gap between two text columns, or None for a single column."""
+    words = page.extract_words()
+    if len(words) < 80:
+        return None
+    candidates = range(int(page.width * 0.35), int(page.width * 0.65), 3)
+    crossing = {x: sum(word["x0"] < x < word["x1"] for word in words) for x in candidates}
+    x = min(crossing, key=lambda item: (crossing[item], abs(item - page.width / 2)))
+    left = sum(word["x1"] <= x for word in words)
+    # A few headings may span both columns. Both sides must hold a real share of the text.
+    if crossing[x] > 0.02 * len(words) or not 0.25 < left / len(words) < 0.75:
+        return None
+    return x
+
+
+def _lines(page, boxes, gutter):
+    """Lines outside tables, the whole left column before the right one."""
+    sides = [(None, None)] if gutter is None else [(None, gutter), (gutter, None)]
+    for column, (start, end) in enumerate(sides):
+
+        def keep(item, start=start, end=end) -> bool:
+            if item.get("object_type") != "char":
+                return True
+            middle = (item["x0"] + item["x1"]) / 2
+            inside = (start is None or middle >= start) and (end is None or middle < end)
+            return inside and _outside(boxes)(item)
+
+        for line in page.filter(keep).extract_text_lines(return_chars=False):
+            yield column, line["top"], line["bottom"], _clean(line["text"])
+
+
 def read_pdf(path: Path) -> Document:
     pages = []
     with pdfplumber.open(path) as pdf:
         for page in pdf.pages:
             tables = page.find_tables()
             boxes = [table.bbox for table in tables]
-            lines = page.filter(
-                lambda item: item.get("object_type") != "char" or _outside(boxes)(item)
-            ).extract_text_lines(return_chars=False)
-            items = [(line["top"], line["bottom"], _clean(line["text"])) for line in lines]
+            items = list(_lines(page, boxes, _gutter(page)))
             for table in tables:
                 cells = [[_clean(cell) for cell in row] for row in table.extract()]
-                items.append((table.bbox[1], table.bbox[3], cells))
-            pages.append((sorted(items, key=lambda item: item[0]), bool(page.images)))
+                items.append((0, table.bbox[1], table.bbox[3], cells))
+            pages.append((sorted(items, key=lambda item: item[:2]), bool(page.images)))
 
     # A line near the top or bottom of most pages is a header or footer.
     edges = Counter()
     for items, _ in pages:
-        text = [value for _, _, value in items if isinstance(value, str)]
+        text = [value for *_, value in items if isinstance(value, str)]
         edges.update({_shape(line) for line in text[:2] + text[-2:]})
     repeated = {
         shape for shape, seen in edges.items() if len(pages) > 1 and seen >= max(2, 0.6 * len(pages))
@@ -79,7 +107,7 @@ def read_pdf(path: Path) -> Document:
                 document.blocks.append(Passage(" ".join(paragraph), number, section))
                 paragraph.clear()
 
-        for top, bottom, value in items:
+        for _, top, bottom, value in items:
             if isinstance(value, list):
                 flush()
                 if value:
@@ -88,7 +116,7 @@ def read_pdf(path: Path) -> Document:
                 continue
             if _shape(value) in repeated:
                 continue
-            gap = previous_bottom is not None and top - previous_bottom > 0.6 * (bottom - top)
+            gap = previous_bottom is not None and not -2 <= top - previous_bottom <= 0.6 * (bottom - top)
             if HEADING.match(value) and not value.endswith("."):
                 flush()
                 section = value
@@ -155,12 +183,15 @@ def _sheet_blocks(rows: list[list[str]], page: int, sheet: str | None):
 
 def read_xlsx(path: Path) -> Document:
     # data_only reads stored results, so formulas are never run.
-    workbook = openpyxl.load_workbook(path, data_only=True, read_only=True)
+    # An open file, because openpyxl refuses a path without an .xlsx ending.
+    handle = path.open("rb")
+    workbook = openpyxl.load_workbook(handle, data_only=True, read_only=True)
     document = Document(page_count=len(workbook.sheetnames))
     for page, sheet in enumerate(workbook.worksheets, 1):
         rows = [[_clean(cell) for cell in row] for row in sheet.iter_rows(values_only=True)]
         document.blocks.extend(_sheet_blocks(rows, page, sheet.title))
     workbook.close()
+    handle.close()
     return document
 
 

@@ -92,3 +92,37 @@ def test_uploaded_pairs_are_kept_apart_from_passages(tmp_path):
     result = ingest(path, "pairs.jsonl")
     assert len(result["pairs"]) == 1
     assert result["passages"] == []
+
+
+@pytest.mark.parametrize("name", sorted(p.name for p in STARTER.iterdir() if p.suffix in (".pdf", ".docx", ".xlsx")))
+def test_files_are_read_from_a_stored_path_without_an_ending(tmp_path, name):
+    stored = tmp_path / "f_123"
+    stored.write_bytes((STARTER / name).read_bytes())
+    assert ingest(stored, name)["passages"]
+
+
+def test_two_columns_are_read_one_after_the_other(tmp_path):
+    def column(x, word):
+        return "".join(
+            f"BT /F1 10 Tf {x} {700 - 14 * i} Td ({word} {word} {word} {word} {word}) Tj ET\n" for i in range(20)
+        )
+
+    content = column(50, "left") + column(330, "right")
+    objects = [
+        "<</Type/Catalog/Pages 2 0 R>>",
+        "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+        "<</Type/Page/Parent 2 0 R/MediaBox[0 0 600 800]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>",
+        f"<</Length {len(content)}>>stream\n{content}endstream",
+        "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
+    ]
+    pdf, offsets = "%PDF-1.4\n", []
+    for number, body in enumerate(objects, 1):
+        offsets.append(len(pdf))
+        pdf += f"{number} 0 obj\n{body}\nendobj\n"
+    table = "".join(f"{offset:010d} 00000 n \n" for offset in offsets)
+    pdf += f"xref\n0 6\n0000000000 65535 f \n{table}trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n{len(pdf)}\n%%EOF"
+    path = tmp_path / "columns.pdf"
+    path.write_text(pdf)
+
+    text = " ".join(p["text"] for p in ingest(path, "columns.pdf")["passages"])
+    assert text.index("right") > text.rindex("left")
