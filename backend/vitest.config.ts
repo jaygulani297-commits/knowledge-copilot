@@ -14,6 +14,7 @@ export default defineConfig({
       DATABASE_URL: "postgres://kc_app:dev_app_password@localhost:5433/kc_test",
       JWT_SECRET: "test-only-secret-that-is-long-enough-000",
       DEMO_LOGIN: "true",
+      MODEL_URL: "",
       STORAGE_DIR: "./storage/test",
     },
   },

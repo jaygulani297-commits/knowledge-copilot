@@ -94,8 +94,21 @@ files.get("/files/:id/delete-impact", async (request, response) => {
       const count = await db.query("SELECT count(*)::int AS n FROM training_examples WHERE file_id = $1", [
         file.id,
       ]);
-      // Training is not built yet, so no model version or run can depend on a file.
-      return { file_name: file.file_name, examples: count.rows[0].n, model_versions: [], running_jobs: [] };
+      const models = await db.query(
+        `SELECT id, name, is_default FROM model_versions
+          WHERE $1 = ANY(file_ids) AND customer_id = $2 AND blocked_reason IS NULL`,
+        [file.id, user.customer_id],
+      );
+      const jobs = await db.query(
+        "SELECT name FROM training_jobs WHERE $1 = ANY(file_ids) AND status IN ('queued', 'running', 'evaluating')",
+        [file.id],
+      );
+      return {
+        file_name: file.file_name,
+        examples: count.rows[0].n,
+        model_versions: models.rows,
+        running_jobs: jobs.rows.map((row) => row.name),
+      };
     }),
   );
 });
@@ -132,6 +145,19 @@ files.delete("/files/:id", async (request, response) => {
       gone,
       redacted.rows.map((row) => row.id),
     ]);
+    // A model that learned from the file may repeat it, so it can never be published again.
+    await db.query(
+      `UPDATE model_versions SET status = 'retired', is_default = false,
+         blocked_reason = 'Trained on a file that has since been deleted.'
+       WHERE $1 = ANY(file_ids) AND customer_id = $2`,
+      [file.id, user.customer_id],
+    );
+    await db.query(
+      `UPDATE training_jobs SET cancel_requested = true,
+         status = CASE WHEN status = 'queued' THEN 'cancelled' ELSE status END
+       WHERE $1 = ANY(file_ids) AND status IN ('queued', 'running', 'evaluating')`,
+      [file.id],
+    );
     // Passages and examples go with the file through ON DELETE CASCADE.
     await db.query("DELETE FROM source_files WHERE id = $1", [file.id]);
     await logActivity(db, user, "Deleted a file", file.file_name);

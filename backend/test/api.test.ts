@@ -104,9 +104,13 @@ describe("answers with sources", () => {
   });
 
   it("says so when the data does not cover a question", async () => {
-    const message = await ask(rahul, "Who won the football match yesterday?");
+    const message = await ask(rahul, "What is our water recycling target for FY2026-27?");
     expect(message.status).toBe("not_found");
     expect(message.sources).toEqual([]);
+  });
+
+  it("declines questions that are not about ESG reporting", async () => {
+    expect((await ask(rahul, "Who won the football match yesterday?")).status).toBe("declined");
   });
 });
 
@@ -181,5 +185,24 @@ describe("deleting data", () => {
     const after = (await rahul.get(`/api/conversations/${message.conversation_id}`)).body;
     expect(JSON.stringify(after.messages.at(-1))).not.toContain("7th working day");
     expect((await ask(rahul, "By when must monthly ESG data be entered?")).content).not.toContain("7th working day");
+  });
+});
+
+describe("totals, changes and follow-ups", () => {
+  it("adds up months in code and cites every row", async () => {
+    const message = await ask(rahul, "What was Pune Plant's total diesel use from April to June 2025?");
+    expect(message.status).toBe("answered");
+    expect(message.helper_calls?.[0].name).toBe("sum_over_months");
+    expect(message.helper_calls?.[0].inputs).toHaveLength(3);
+    expect(message.sources).toHaveLength(3);
+  });
+
+  it("works out a percentage change and understands a follow-up", async () => {
+    const first = await ask(rahul, "What was the percentage change in Pune Plant's electricity use from April 2025 to May 2025?");
+    expect(first.helper_calls?.[0]).toMatchObject({ name: "percent_change" });
+    expect(first.content).toMatch(/a change of [+-]?\d+(\.\d)?%/);
+    const next = await ask(rahul, "And for diesel?", first.conversation_id);
+    expect(next.content).toContain("diesel");
+    expect(next.helper_calls?.[0].name).toBe("percent_change");
   });
 });
