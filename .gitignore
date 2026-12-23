@@ -1,0 +1,6 @@
+# Built by ml/kc_ml/train and holds text from publisher documents.
+data/training/
+# Downloaded model files.
+data/models/
+# Local secrets written by start.sh.
+.env

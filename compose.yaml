@@ -1,3 +1,26 @@
+# ./start.sh runs this and the model server. `docker compose up` alone works too:
+# chat then quotes sources, because a container on a Mac cannot use the GPU.
+x-backend: &backend
+  build: { context: ., dockerfile: backend/Dockerfile }
+  image: knowledge-copilot-backend
+  environment: &backend-env
+    DATABASE_OWNER_URL: postgres://kc_owner:${DB_OWNER_PASSWORD:-dev_owner_password}@db:5432/kc
+    DATABASE_URL: postgres://kc_app:dev_app_password@db:5432/kc
+    JWT_SECRET: ${JWT_SECRET:?Run ./start.sh, or set JWT_SECRET in .env (32+ characters)}
+    DEMO_LOGIN: "true"
+    MODEL_URL: http://host.docker.internal:8001
+    CODE_VERSION: ${CODE_VERSION:-unknown}
+  extra_hosts: ["host.docker.internal:host-gateway"]
+  volumes:
+    - storage:/app/storage
+    # Optional Northwind pairs written by the generator.
+    - ./data/training:/app/data/training:ro
+    - ./data/models:/app/data/models:ro
+    - ./data/public:/app/data/public:ro
+  depends_on:
+    db: { condition: service_healthy }
+  restart: unless-stopped
+
 services:
   db:
     image: pgvector/pgvector:pg17
@@ -15,5 +38,31 @@ services:
       timeout: 3s
       retries: 30
 
+  api:
+    <<: *backend
+    # Loads the demo data once, then serves. Cookies stay usable over plain http on localhost.
+    command: ["sh", "-c", "MODEL_URL= npm run seed && npm start"]
+    ports:
+      - "127.0.0.1:4000:4000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 3s
+      retries: 100
+
+  worker:
+    <<: *backend
+    command: ["npm", "run", "worker"]
+    depends_on:
+      api: { condition: service_healthy }
+
+  web:
+    build: { context: ./frontend }
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    depends_on:
+      api: { condition: service_healthy }
+    restart: unless-stopped
+
 volumes:
   db-data:
+  storage:

@@ -9,7 +9,10 @@
     "start": "tsx src/server.ts",
     "worker": "tsx src/worker/main.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "trainer": "tsx src/training/main.ts",
+    "seed": "tsx scripts/seed.ts",
+    "evaluate": "tsx scripts/evaluate.ts"
   },
   "dependencies": {
     "express": "5.3.0",

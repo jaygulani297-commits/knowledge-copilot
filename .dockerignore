@@ -1,0 +1,11 @@
+**/node_modules
+**/.next
+**/.env
+**/storage
+**/.venv
+**/__pycache__
+ml/.pytest_cache
+data/models
+data/training
+data/public
+.git
