@@ -12,7 +12,8 @@
     "test": "vitest run",
     "trainer": "tsx src/training/main.ts",
     "seed": "tsx scripts/seed.ts",
-    "evaluate": "tsx scripts/evaluate.ts"
+    "evaluate": "tsx scripts/evaluate.ts",
+    "report": "tsx --env-file-if-exists=.env scripts/report.ts"
   },
   "dependencies": {
     "express": "5.3.0",

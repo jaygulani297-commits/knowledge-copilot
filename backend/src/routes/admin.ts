@@ -1,6 +1,7 @@
 import { Router } from "express";
 import type { AnswerTrace, CustomerUsage, FeedbackItem, PlatformTraining, UsageReport, User } from "@contract";
 import { asCustomer, logActivity, newId, owner, type Db } from "../db";
+import { USD_PER_GPU_HOUR } from "../training/common";
 import { adminOf, HttpError, limited, notFound, param, userOf } from "../http";
 
 export const admin = Router();
@@ -13,6 +14,7 @@ admin.get("/admin/usage", async (_request, response) => {
       const totals = await db.query(
         `SELECT count(*)::int AS questions,
            coalesce(100.0 * count(*) FILTER (WHERE status = 'not_found') / nullif(count(*), 0), 0)::float AS not_found_rate,
+           coalesce(sum((trace->'timings'->0->>'ms')::int) FILTER (WHERE model_version <> 'search-only'), 0)::float AS model_ms,
            coalesce(percentile_cont(0.95) WITHIN GROUP (ORDER BY (trace->'timings'->0->>'ms')::int), 0)::float AS p95_ms
          FROM messages WHERE ${since}`,
       );
@@ -34,10 +36,12 @@ admin.get("/admin/usage", async (_request, response) => {
       );
       return {
         totals: {
-          ...totals.rows[0],
+          questions: totals.rows[0].questions,
+          not_found_rate: totals.rows[0].not_found_rate,
+          p95_ms: totals.rows[0].p95_ms,
           helpful_rate: rated.rows[0].helpful,
-          // No paid AI provider is called yet.
-          ai_cost_usd: 0,
+          // Nothing is paid per call. This is what the model's time would cost on a rented GPU.
+          ai_cost_usd: (totals.rows[0].model_ms / 3_600_000) * USD_PER_GPU_HOUR,
           errors: failed.rows[0].n,
         },
         daily: daily.rows,
