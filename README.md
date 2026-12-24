@@ -79,6 +79,9 @@ Read these before judging the results.
   answer follows from it. Example: "Who counts as a key supplier?".
 - Follow-up questions are recognised by their wording ("And for diesel?"), so some phrasings are missed.
 - Search matches words, not meaning (pgvector is installed but unused).
+- Only training examples are paginated (cursor-based). Other lists return a fixed maximum: 100
+  conversations, data sets and model versions, 200 messages per conversation, activity entries and
+  feedback, and 50 training runs.
 - Names are masked only in tables with contact columns. A name in running text gets through.
 - One public file (GRI and BRSR linkage, 29 MB) is over the 25 MB upload limit: it was used for
   training but is not in the chat's source library.
