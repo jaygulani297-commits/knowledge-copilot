@@ -4,7 +4,7 @@ import { writeFile } from "node:fs/promises";
 import { closeDb, owner } from "../src/db";
 import { compare, score } from "../src/eval/run";
 
-const id = process.argv[2] ?? "shared-v1";
+const id = process.argv[2] ?? "shared-v2";
 const model = (await owner.query("SELECT * FROM model_versions WHERE id = $1", [id])).rows[0];
 if (!model) throw new Error(`No model version ${id}. Run npm run seed first.`);
 const { runs, ...comparison } = await compare(model.customer_id, { adapter: { id, sha256: model.sha256 }, name: model.name }, null);

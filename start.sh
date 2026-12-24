@@ -14,8 +14,8 @@ fi
 [ -d backend/node_modules ] || (cd backend && npm ci)
 [ -f backend/.env ] || sed "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" backend/.env.example > backend/.env
 mkdir -p data/models data/public data/training
-[ -f data/models/shared-v1/adapter/adapter_model.safetensors ] ||
-  echo "No trained model in data/models/shared-v1 (see TRAINING.md for the download)."
+[ -f data/models/shared-v2/adapter/adapter_model.safetensors ] ||
+  echo "No trained model in data/models/shared-v2 (see TRAINING.md for the download)."
 CODE_VERSION=$(git rev-parse --short HEAD 2>/dev/null || echo unknown) docker compose up -d --build --wait
 trap 'kill 0' INT TERM EXIT
 (cd ml && exec .venv/bin/python -m kc_ml.serve) &

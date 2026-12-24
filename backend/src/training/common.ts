@@ -1,7 +1,7 @@
 import type { Preset, TrainingSettings } from "@contract";
 
 export const BASE_MODEL = "Qwen/Qwen2.5-1.5B-Instruct";
-export const SHARED_MODEL = "shared-v1";
+export const SHARED_MODEL = "shared-v2";
 export const JOBS_PER_MONTH = 10;
 export const USD_PER_GPU_HOUR = 0.35;
 

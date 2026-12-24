@@ -23,7 +23,7 @@ from peft import LoraConfig, get_peft_model
 from transformers import AutoModelForCausalLM, AutoTokenizer, Trainer, TrainingArguments, set_seed
 
 BASE = "Qwen/Qwen2.5-1.5B-Instruct"
-SETTINGS = {"epochs": 3, "learning_rate": 2e-4, "lora_rank": 16, "batch_size": 4, "accumulation_steps": 2, "max_tokens": 1024, "seed": 7}
+SETTINGS = {"epochs": 2, "learning_rate": 2e-4, "lora_rank": 16, "batch_size": 4, "accumulation_steps": 2, "max_tokens": 1024, "seed": 7}
 NOT_FOUND = "I could not find this in the trained data."
 WORK = Path("/kaggle/working")
 
@@ -131,13 +131,15 @@ def main() -> None:
         gradient_accumulation_steps=SETTINGS["accumulation_steps"], gradient_checkpointing=True,
         gradient_checkpointing_kwargs={"use_reentrant": False}, prediction_loss_only=True, warmup_steps=50,
         lr_scheduler_type="cosine", logging_steps=20, eval_strategy="steps", eval_steps=100,
-        save_steps=100, save_total_limit=1, report_to=[], seed=SETTINGS["seed"], remove_unused_columns=False)
+        save_steps=100, save_total_limit=1,
+        load_best_model_at_end=True, metric_for_best_model="eval_loss", greater_is_better=False, report_to=[], seed=SETTINGS["seed"], remove_unused_columns=False)
     trainer = Trainer(model=model, args=args, data_collator=collate,
                       train_dataset=[encode(r) for r in train_rows], eval_dataset=[encode(r) for r in val_rows])
     started = time.time()
     trainer.train()
     report["training_minutes"] = round((time.time() - started) / 60, 1)
     report["loss"] = trainer.state.log_history
+    report["best_checkpoint"] = trainer.state.best_model_checkpoint
     model.save_pretrained(WORK / "adapter")
     report["adapter_sha256"] = hashlib.sha256((WORK / "adapter" / "adapter_model.safetensors").read_bytes()).hexdigest()
 
