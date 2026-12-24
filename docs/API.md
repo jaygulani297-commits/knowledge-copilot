@@ -66,7 +66,7 @@ POST /api/conversations/{id}/messages
 
 data: {"type":"stage","stage":"writing"}
 data: {"type":"token","text":"Monthly "}
-data: {"type":"done","message":{"status":"answered","model_version":"esg-shared-v1",
+data: {"type":"done","message":{"status":"answered","model_version":"esg-shared-v2",
   "content":"Monthly ESG data must be entered by the 7th working day of the following month. [1]",
   "sources":[{"id":1,"file":"ESG_Data_Collection_SOP.pdf","page":2,"quote":"…","open_url":"/api/files/f_…/view?page=2","checked":true}]}}
 ```

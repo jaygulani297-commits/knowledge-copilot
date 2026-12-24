@@ -31,7 +31,7 @@ Upload → read and mask → passages (searchable at once) → draft examples �
 trainer (progress, checkpoints) → test base, current and new → draft version → **Publish** (quality gate).
 
 A customer version continues from the shared add-on, using the customer's own examples and a small
-sample of the shared data. Only the add-on (74 MB) differs between versions.
+sample of the shared data. Only the add-on (81 MB) differs between versions.
 
 ## Decisions, and what was rejected
 

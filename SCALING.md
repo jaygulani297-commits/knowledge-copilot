@@ -39,6 +39,16 @@ The database and API had large headroom. The first fix is batched serving.
 | Monitoring | One request ID in logs (built); add traces (OpenTelemetry) through API, queue and model; alerts on p95, error rate, "not found" rate, queue age, GPU memory |
 | Updates | Migrations backward compatible; new model versions warmed before they receive traffic |
 
+## Dashboards and alerts (planned)
+
+| Dashboard | Alert when |
+|---|---|
+| Chat: requests, p95, errors, "not found" rate, thumbs down | p95 over 10 s or errors over 1% for 5 minutes |
+| Model servers: queue length, tokens per second, GPU memory, add-on cache hits | circuit breaker open, GPU memory over 90% |
+| Jobs: queue age, retries, dead letters | a job waits over 10 minutes or is dead-lettered |
+| Training: runs, duration, cost, quota use | a run has no progress for 15 minutes |
+| Database: connections, slow queries, replica lag | pool over 80% used |
+
 ## Rough cost per 1,000 questions
 
 Assumptions, not measurements: a GPU at $1.00 per hour serving 10 answers per second gives 36,000

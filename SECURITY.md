@@ -20,7 +20,7 @@ Status: **Done** (built and, where noted, tested), **Partial**, **Planned**.
 |---|---|---|
 | LLM01 Prompt injection | Partial | Known instruction patterns removed at upload; sources marked as data; the model has no tools; output must pass citation and number checks. Pattern filtering can be evaded |
 | LLM02 Sensitive information disclosure | Partial | Masking before storage and training; access filtering; refusal of contact questions. Names in running text are not masked |
-| LLM03 Supply chain | Partial | Pinned versions, `npm audit` clean; model files checked by SHA-256. Python packages not scanned; base model trusted from Hugging Face |
+| LLM03 Supply chain | Partial | Pinned versions; `npm audit` reports 0; `pip-audit` reports one advisory (below); model files checked by SHA-256; base model trusted from Hugging Face |
 | LLM04 Data and model poisoning | Partial | Examples need review and can be removed; tests and quality gate before publishing. Wrong facts in uploads are not detected |
 | LLM05 Improper output handling | Done | Answers rendered as text, never as HTML or code |
 | LLM06 Excessive agency | Done | The model only writes text; calculations and lookups are chosen by code |
@@ -40,7 +40,7 @@ Status: **Done** (built and, where noted, tested), **Partial**, **Planned**.
 | API5 Function level authorisation | Done, tested | Admin and platform checks on each route |
 | API6 Sensitive business flows | Done | Training quota and idempotency key |
 | API7 SSRF | Done | The server never fetches an address a user supplies |
-| API8 Misconfiguration | Partial | Safe headers, generic errors. No HTTPS or CSP in the local setup |
+| API8 Misconfiguration | Partial | Security headers on API and web, generic errors. No HTTPS or CSP in the local setup |
 | API9 Inventory | Done | [docs/API.md](docs/API.md) |
 | API10 Unsafe consumption of APIs | Done | Only the local model server is called, with a timeout; its output is checked |
 
@@ -51,7 +51,13 @@ receives no secrets. Secrets come from environment variables, and `.env` is igno
 logs hold path, status and customer, not bodies or questions. The activity log is append only for the
 application role.
 
+## Dependency scan (24 December 2026)
+
+`npm audit --omit=dev`: no known vulnerabilities in backend or frontend. `pip-audit` on the Python
+environment: one advisory, CVE-2026-137940 in Pillow 13.0.0, the newest release at the time. Pillow comes
+in through pdfplumber for page images, which the reader does not render. Upgrade when a fix is released.
+
 ## Not done
 
-Virus scanning, encryption at rest, HTTPS, OIDC, secret manager, Python dependency scan, penetration
+Virus scanning, encryption at rest, HTTPS, OIDC, secret manager, automatic scanning in CI, penetration
 test. Database passwords in `compose.yaml` are development defaults and must be replaced.

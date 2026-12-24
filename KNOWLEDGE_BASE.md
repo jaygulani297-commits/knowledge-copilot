@@ -34,3 +34,10 @@ The CEA guide is version 19.0, not necessarily the latest.
 | emission_factors.csv | All staff | No pairs; used by calculations | `6cd3d742f52d137bb74ba3d05df55547ce13b63272022f558bc3e83b8e3284ad` |
 
 The shared model is trained on the public documents only. A customer's version is trained on the shared data plus that customer's own examples, never another customer's.
+
+## Training data built from these files
+
+In the [v1.0 release](https://github.com/jaygulani297-commits/knowledge-copilot/releases/tag/v1.0), not in git:
+1,038 public passages, 13 Northwind passages, 3,734 generated pairs from two passes, and the final
+`train.jsonl` (4,616 rows) and `val.jsonl` (377 rows). It contains text copied from the publishers'
+documents, so their terms apply to it as well.

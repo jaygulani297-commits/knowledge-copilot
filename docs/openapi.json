@@ -1,0 +1,1535 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Knowledge Copilot API",
+    "version": "1.0.0",
+    "description": "Session cookie authentication. Samples are in docs/API.md."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:4000"
+    }
+  ],
+  "security": [
+    {
+      "session": []
+    }
+  ],
+  "paths": {
+    "/api/admin/usage": {
+      "get": {
+        "summary": "GET /api/admin/usage",
+        "description": "Who may call it: Admin; platform paths: platform team",
+        "tags": [
+          "admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/customers": {
+      "get": {
+        "summary": "GET /api/admin/customers",
+        "description": "Who may call it: Admin; platform paths: platform team",
+        "tags": [
+          "admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/platform/training": {
+      "get": {
+        "summary": "GET /api/admin/platform/training",
+        "description": "Who may call it: Admin; platform paths: platform team",
+        "tags": [
+          "admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/activity": {
+      "get": {
+        "summary": "GET /api/admin/activity",
+        "description": "Who may call it: Admin; platform paths: platform team",
+        "tags": [
+          "admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/messages/{id}/trace": {
+      "get": {
+        "summary": "GET /api/messages/{id}/trace",
+        "description": "Who may call it: Admin; platform paths: platform team",
+        "tags": [
+          "messages"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/feedback": {
+      "get": {
+        "summary": "GET /api/feedback",
+        "description": "Who may call it: Admin; platform paths: platform team",
+        "tags": [
+          "feedback"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/feedback/{id}/to-example": {
+      "post": {
+        "summary": "POST /api/feedback/{id}/to-example",
+        "description": "Who may call it: Admin; platform paths: platform team",
+        "tags": [
+          "feedback"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "answer": {
+                    "type": "string",
+                    "maxLength": 4000
+                  }
+                },
+                "required": [
+                  "answer"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/conversations": {
+      "get": {
+        "summary": "GET /api/conversations",
+        "description": "Who may call it: Any user",
+        "tags": [
+          "conversations"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "POST /api/conversations",
+        "description": "Who may call it: Any user",
+        "tags": [
+          "conversations"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/conversations/{id}": {
+      "get": {
+        "summary": "GET /api/conversations/{id}",
+        "description": "Who may call it: Any user",
+        "tags": [
+          "conversations"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/conversations/{id}/messages": {
+      "post": {
+        "summary": "POST /api/conversations/{id}/messages",
+        "description": "Who may call it: Any user",
+        "tags": [
+          "conversations"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "content": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "model_version_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "content"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/messages/{id}/feedback": {
+      "post": {
+        "summary": "POST /api/messages/{id}/feedback",
+        "description": "Who may call it: Any user",
+        "tags": [
+          "messages"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rating": {
+                    "type": "string",
+                    "enum": [
+                      "up",
+                      "down"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "rating"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets": {
+      "get": {
+        "summary": "GET /api/datasets",
+        "description": "Who may call it: Customer admin",
+        "tags": [
+          "datasets"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "POST /api/datasets",
+        "description": "Who may call it: Customer admin",
+        "tags": [
+          "datasets"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/{id}": {
+      "get": {
+        "summary": "GET /api/datasets/{id}",
+        "description": "Who may call it: Customer admin",
+        "tags": [
+          "datasets"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/datasets/{id}/versions": {
+      "get": {
+        "summary": "GET /api/datasets/{id}/versions",
+        "description": "Who may call it: Customer admin",
+        "tags": [
+          "datasets"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/datasets/{id}/files": {
+      "post": {
+        "summary": "POST /api/datasets/{id}/files",
+        "description": "Who may call it: Customer admin",
+        "tags": [
+          "datasets"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "files": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    }
+                  },
+                  "access_group": {
+                    "type": "string",
+                    "enum": [
+                      "all_staff",
+                      "operations",
+                      "finance"
+                    ]
+                  }
+                },
+                "required": [
+                  "files"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/{id}/examples": {
+      "get": {
+        "summary": "GET /api/datasets/{id}/examples",
+        "description": "Who may call it: Customer admin",
+        "tags": [
+          "datasets"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "POST /api/datasets/{id}/examples",
+        "description": "Who may call it: Customer admin",
+        "tags": [
+          "datasets"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "question": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "answer": {
+                    "type": "string",
+                    "maxLength": 4000
+                  },
+                  "source_file": {
+                    "type": "string"
+                  },
+                  "location": {
+                    "type": "string"
+                  },
+                  "quote": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "question",
+                  "answer"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/examples/{id}": {
+      "patch": {
+        "summary": "PATCH /api/examples/{id}",
+        "description": "Who may call it: Customer admin",
+        "tags": [
+          "examples"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "question": {
+                    "type": "string"
+                  },
+                  "answer": {
+                    "type": "string"
+                  },
+                  "quote": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string"
+                  }
+                },
+                "required": []
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/files/{id}/content": {
+      "get": {
+        "summary": "GET /api/files/{id}/content",
+        "description": "Who may call it: View: anyone with access; delete: admin",
+        "tags": [
+          "files"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/files/{id}/view": {
+      "get": {
+        "summary": "GET /api/files/{id}/view",
+        "description": "Who may call it: View: anyone with access; delete: admin",
+        "tags": [
+          "files"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "row",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/files/{id}/raw": {
+      "get": {
+        "summary": "GET /api/files/{id}/raw",
+        "description": "Who may call it: View: anyone with access; delete: admin",
+        "tags": [
+          "files"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/files/{id}/delete-impact": {
+      "get": {
+        "summary": "GET /api/files/{id}/delete-impact",
+        "description": "Who may call it: View: anyone with access; delete: admin",
+        "tags": [
+          "files"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/files/{id}": {
+      "delete": {
+        "summary": "DELETE /api/files/{id}",
+        "description": "Who may call it: View: anyone with access; delete: admin",
+        "tags": [
+          "files"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/demo-users": {
+      "get": {
+        "summary": "GET /api/demo-users",
+        "description": "Who may call it: Anyone (sign-in)",
+        "tags": [
+          "demo-users"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/session": {
+      "post": {
+        "summary": "POST /api/session",
+        "description": "Who may call it: Anyone (sign-in)",
+        "tags": [
+          "session"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "user_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "user_id"
+                ]
+              }
+            }
+          }
+        },
+        "security": []
+      },
+      "delete": {
+        "summary": "DELETE /api/session",
+        "description": "Who may call it: Anyone (sign-in)",
+        "tags": [
+          "session"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/me": {
+      "get": {
+        "summary": "GET /api/me",
+        "description": "Who may call it: Anyone (sign-in)",
+        "tags": [
+          "me"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/training-estimate": {
+      "get": {
+        "summary": "GET /api/training-estimate",
+        "description": "Who may call it: Admin (GET /models: any user)",
+        "tags": [
+          "training-estimate"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "preset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dataset_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "epochs",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/training-jobs": {
+      "get": {
+        "summary": "GET /api/training-jobs",
+        "description": "Who may call it: Admin (GET /models: any user)",
+        "tags": [
+          "training-jobs"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "POST /api/training-jobs",
+        "description": "Who may call it: Admin (GET /models: any user)",
+        "tags": [
+          "training-jobs"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "dataset_id": {
+                    "type": "string"
+                  },
+                  "dataset_version": {
+                    "type": "integer"
+                  },
+                  "preset": {
+                    "type": "string",
+                    "enum": [
+                      "quick",
+                      "standard"
+                    ]
+                  },
+                  "settings": {
+                    "type": "object",
+                    "properties": {
+                      "epochs": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 10
+                      },
+                      "learning_rate": {
+                        "type": "number"
+                      },
+                      "batch_size": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 8
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "dataset_id",
+                  "dataset_version",
+                  "preset"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/training-jobs/{id}": {
+      "get": {
+        "summary": "GET /api/training-jobs/{id}",
+        "description": "Who may call it: Admin (GET /models: any user)",
+        "tags": [
+          "training-jobs"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/training-jobs/{id}/cancel": {
+      "post": {
+        "summary": "POST /api/training-jobs/{id}/cancel",
+        "description": "Who may call it: Admin (GET /models: any user)",
+        "tags": [
+          "training-jobs"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/training-jobs/{id}/resume": {
+      "post": {
+        "summary": "POST /api/training-jobs/{id}/resume",
+        "description": "Who may call it: Admin (GET /models: any user)",
+        "tags": [
+          "training-jobs"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/models": {
+      "get": {
+        "summary": "GET /api/models",
+        "description": "Who may call it: Admin (GET /models: any user)",
+        "tags": [
+          "models"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/{id}/comparison": {
+      "get": {
+        "summary": "GET /api/models/{id}/comparison",
+        "description": "Who may call it: Admin (GET /models: any user)",
+        "tags": [
+          "models"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/models/{id}/publish": {
+      "post": {
+        "summary": "POST /api/models/{id}/publish",
+        "description": "Who may call it: Admin (GET /models: any user)",
+        "tags": [
+          "models"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "override_reason": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "required": []
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models/{id}/retire": {
+      "post": {
+        "summary": "POST /api/models/{id}/retire",
+        "description": "Who may call it: Admin (GET /models: any user)",
+        "tags": [
+          "models"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Shapes: frontend/src/types/api.ts"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "kc_session"
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "request_id": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
