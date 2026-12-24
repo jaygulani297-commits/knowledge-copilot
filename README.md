@@ -31,7 +31,8 @@ Two things are not in git and are needed for the full demo:
 - **Public documents**: download the links in [data/public/sources.json](data/public/sources.json) into
   `data/public/`. See [KNOWLEDGE_BASE.md](KNOWLEDGE_BASE.md). Their publishers' terms apply.
 
-`docker compose up` alone also works; chat then has no model, because a container on a Mac cannot use the GPU.
+After `./start.sh` has run once, or with `JWT_SECRET` (32+ characters) set in `.env`, `docker compose up` also
+works; chat then has no model, because a container on a Mac cannot use the GPU.
 
 ## Environment variables
 
