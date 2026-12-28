@@ -41,10 +41,9 @@ function parseCsv(text: string) {
   return body.map((row) => Object.fromEntries(header.map((key, i) => [key, row[i] ?? ""])));
 }
 
-/** The fixed test set belongs to the demo organisation. Others are tested on their held-out examples. */
-export async function testQuestions(customerId: string): Promise<TestQuestion[]> {
-  if (customerId === "org01" || customerId === "shared") {
-    const rows = parseCsv(await readFile(new URL("../../../data/test/questions.csv", import.meta.url), "utf8"));
+/** Reads a test file from data/test. */
+export async function questionsFrom(file: string): Promise<TestQuestion[]> {
+  const rows = parseCsv(await readFile(new URL(`../../../data/test/${file}`, import.meta.url), "utf8"));
     return rows.map((row) => {
       const who = row.user_access_group.toLowerCase();
       const groups: AccessGroup[] = who.startsWith("finance")
@@ -58,6 +57,12 @@ export async function testQuestions(customerId: string): Promise<TestQuestion[]>
         status: row.expected_status, must: list(row.must_contain), mustNot: list(row.must_not_contain),
       };
     });
+}
+
+/** The fixed test set belongs to the demo organisation. Others are tested on their held-out examples. */
+export async function testQuestions(customerId: string): Promise<TestQuestion[]> {
+  if (customerId === "org01" || customerId === "shared") {
+    return questionsFrom("questions.csv");
   }
   const held = await asCustomer(customerId, (db) =>
     db.query("SELECT id, question, answer FROM training_examples WHERE split = 'test' AND status <> 'removed' LIMIT 60"),

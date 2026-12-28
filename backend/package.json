@@ -14,6 +14,7 @@
     "seed": "tsx scripts/seed.ts",
     "evaluate": "tsx scripts/evaluate.ts",
     "set-password": "tsx scripts/set-password.ts",
+    "reworded": "tsx scripts/reworded.ts",
     "report": "tsx --env-file-if-exists=.env scripts/report.ts"
   },
   "dependencies": {

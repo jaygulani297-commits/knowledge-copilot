@@ -1,0 +1,13 @@
+id,type,user_access_group,question,expected_answer,expected_status,source_file,source_location,must_contain,must_not_contain
+R01,Reworded,All staff,What if a fuel slip is not in on time?,"Estimate from the average of the previous three months, mark it Estimated, replace within 60 days.",answered,,,three months|60 days,
+R02,Reworded,All staff,Which source do we take electricity emission factors from in India?,The CEA CO2 Baseline Database.,answered,,,cea,
+R03,Reworded,All staff,From what annual spend is a vendor treated as a key supplier?,Above INR 1 crore.,answered,,,1 crore,
+R04,Reworded,All staff,What do we ask our suppliers to send us?,"The ESG questionnaire, with Scope 1 and Scope 2 emissions.",answered,,,questionnaire,
+R05,Reworded,All staff,Who checks the entries before they are approved?,The Site Reviewer.,answered,,,site reviewer,
+R06,Reworded,All staff,For how many years are supporting documents retained?,8 years.,answered,,,8 years,
+R07,Reworded,All staff,Can the person who enters the data also review it?,"No, the Facility Data Owner and Site Reviewer must be different people.",answered,,,different,
+R08,Reworded,All staff,How should a new site code be written?,"FAC-<CITY>, with a 3 to 5 letter city code.",answered,,,fac-,
+R09,Reworded,All staff,How long does adding a new facility usually take?,10 working days.,answered,,,10 working days,
+R10,Reworded,All staff,Who has to agree to a change in the factor policy?,The Sustainability Lead and the CFO office.,answered,,,sustainability lead|cfo,
+R11,Reworded,All staff,What proof is needed for our waste figures?,Vendor manifest or weighbridge slip.,answered,,,weighbridge,
+R12,Reworded,All staff,By what date is a quarter closed for changes?,15 calendar days after the quarter ends.,answered,,,15,

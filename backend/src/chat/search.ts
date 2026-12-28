@@ -20,6 +20,8 @@ export interface Passage {
  * the demo library: on-topic ones scored 0.64 or more, and most off-topic ones 0.62 or less.
  */
 export const RELEVANT = 0.63;
+// How far behind a public passage an organisation's own passage may be and still come first.
+const OWN_MARGIN = 0.08;
 
 const columns = `p.id, p.file_id, f.file_name, f.sha256, p.page, p.sheet, p.row_no, p.section, p.text`;
 
@@ -35,7 +37,7 @@ const TERMS: [RegExp, string][] = [
   [/\bGRI\b/i, "global reporting initiative"],
 ];
 
-type Found = Passage & { score: number; hits: number; similarity: number };
+type Found = Passage & { score: number; hits: number; similarity: number; own: boolean };
 
 /**
  * Looks for passages two ways, by shared words and by meaning, and ranks the results of both
@@ -60,7 +62,7 @@ export async function searchText(db: Db, user: User, asked: string, limit = 5) {
          SELECT tsvector_to_array(to_tsvector('english', $3)) AS words,
                 replace(plainto_tsquery('english', $3)::text, '&', '|')::tsquery AS query
        )
-       SELECT ${columns}, m.hits,
+       SELECT ${columns}, p.customer_id = $1 AS own, m.hits,
               m.hits::float / greatest(cardinality(q.words), 1) AS score,
               coalesce(1 - (p.embedding <=> $5::vector), 0) AS similarity
          FROM q, passages p
@@ -94,7 +96,10 @@ export async function searchText(db: Db, user: User, asked: string, limit = 5) {
   const strong = byWords.rows.filter((item) => item.score >= 0.4);
   const merged = new Map<string, Found>();
   for (const item of [...strong, ...byMeaning.rows, ...byWords.rows]) merged.set(item.id, item);
-  return [...merged.values()].slice(0, limit);
+  // The organisation's own files come first when they are nearly as close as anything else.
+  const closest = Math.max(0, ...[...merged.values()].map((item) => item.similarity));
+  const preferred = (item: Found) => item.own && item.similarity >= Math.max(RELEVANT, closest - OWN_MARGIN);
+  return [...merged.values()].sort((a, b) => Number(preferred(b)) - Number(preferred(a))).slice(0, limit);
 }
 
 /** Spreadsheet rows that start with the given column, such as "factor_code DIESEL |". */

@@ -47,6 +47,15 @@ beforeAll(async () => {
     await owner.query("INSERT INTO passages (customer_id, file_id, page, text) VALUES ($1,$2,1,$3)",
       [customer, `file_${customer}`, text]);
   }
+  // A public passage about the same subject, to check which comes first.
+  await owner.query("INSERT INTO datasets (id, customer_id, name) VALUES ('ds_srch_s','shared','Search')");
+  await owner.query(
+    `INSERT INTO source_files (id, customer_id, dataset_id, file_name, kind, sha256, size_bytes,
+       access_group, used_for_training, storage_path, uploaded_by, status)
+     VALUES ('file_srch_s','shared','ds_srch_s','public.txt','txt','file_srch_s',1,'all_staff',true,'-','tester','ready')`,
+  );
+  await owner.query("INSERT INTO passages (customer_id, file_id, page, text) VALUES ('shared','file_srch_s',1,$1)",
+    ["Rail travel emits less than a flight on a business trip."]);
   await new Promise<void>((resolve) => stub.listen(0, "127.0.0.1", resolve));
   config.modelUrl = `http://127.0.0.1:${(stub.address() as AddressInfo).port}`;
   while (await embedPassages());
@@ -61,6 +70,11 @@ describe("search by meaning", () => {
   it("finds a passage that shares no words with the question", async () => {
     const [best] = await search("srch_a", "Which business trips go by train?");
     expect(best.text).toContain("by rail");
+  });
+
+  it("puts the organisation's own file ahead of an equally close public one", async () => {
+    const [best] = await search("srch_a", "Which business trips go by train?");
+    expect(best.file_name).toBe("policy.txt");
   });
 
   it("never returns another customer's passage, however similar", async () => {

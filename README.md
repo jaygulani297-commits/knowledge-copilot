@@ -57,6 +57,7 @@ works; chat then has no model, because a container on a Mac cannot use the GPU.
 (cd ml && .venv/bin/python -m pytest)          # 31 tests of reading, masking and filtering
 (cd frontend && npm test && npm run test:e2e)  # 23 unit and 16 browser tests, against the mock API
 (cd backend && npm run evaluate)               # 44 questions, base model against trained
+(cd backend && npm run reworded)               # 12 of the same facts asked in other words
 (cd backend && MODEL_URL= npm run report)      # writes docs/TEST_RESULTS.md
 node loadtest/load.mjs                         # needs DEMO_LOGIN=true; see SCALING.md
 ```
