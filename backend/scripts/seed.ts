@@ -4,6 +4,7 @@ import { copyFile, mkdir, readFile, readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 import type { AccessGroup, User } from "@contract";
 import { config } from "../src/config";
+import { hashPassword, MIN_PASSWORD } from "../src/password";
 import { asCustomer, closeDb, owner } from "../src/db";
 import { migrate } from "../src/migrate";
 import { storeUpload } from "../src/routes/datasets";
@@ -33,6 +34,18 @@ async function library(customerId: string, userName: string, name: string, folde
 }
 
 await migrate();
+
+// Accounts without a password get SEED_PASSWORD. One already set is never overwritten.
+const seedPassword = process.env.SEED_PASSWORD ?? "";
+if (seedPassword.length >= MIN_PASSWORD) {
+  const { rows } = await owner.query("SELECT id FROM users WHERE password_hash IS NULL");
+  for (const row of rows) {
+    await owner.query("UPDATE users SET password_hash = $2 WHERE id = $1", [row.id, await hashPassword(seedPassword)]);
+  }
+  if (rows.length) console.log(`Password set for ${rows.length} accounts from SEED_PASSWORD`);
+} else {
+  console.log(`No SEED_PASSWORD of ${MIN_PASSWORD}+ characters. Set one with: npm run set-password -- <email>`);
+}
 
 // Files over the upload limit are left out of the chat library (see KNOWLEDGE_BASE.md).
 const publicFiles: string[] = [];

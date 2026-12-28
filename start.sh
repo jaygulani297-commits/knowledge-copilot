@@ -6,6 +6,7 @@ cd "$(dirname "$0")"
 command -v docker >/dev/null || { echo "Install Docker (on macOS: brew install colima docker docker-compose)"; exit 1; }
 docker info >/dev/null 2>&1 || colima start
 [ -f .env ] || printf 'JWT_SECRET=%s\n' "$(openssl rand -hex 32)" > .env
+grep -q '^SEED_PASSWORD=.' .env || printf 'SEED_PASSWORD=%s\n' "$(openssl rand -hex 12)" >> .env
 PY=ml/.venv/bin/python
 if [ ! -x "$PY" ]; then
   python3 -m venv ml/.venv
@@ -21,4 +22,5 @@ trap 'kill 0' INT TERM EXIT
 (cd ml && exec .venv/bin/python -m kc_ml.serve) &
 (cd backend && exec npm run trainer) &
 echo "Open http://localhost:${WEB_PORT:-3000}"
+echo "Sign in as priya@northwind.example. The first password is SEED_PASSWORD in .env"
 wait

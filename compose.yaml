@@ -7,7 +7,8 @@ x-backend: &backend
     DATABASE_OWNER_URL: postgres://kc_owner:${DB_OWNER_PASSWORD:-dev_owner_password}@db:5432/kc
     DATABASE_URL: postgres://kc_app:dev_app_password@db:5432/kc
     JWT_SECRET: ${JWT_SECRET:?Run ./start.sh, or set JWT_SECRET in .env (32+ characters)}
-    DEMO_LOGIN: "true"
+    DEMO_LOGIN: ${DEMO_LOGIN:-false}
+    SEED_PASSWORD: ${SEED_PASSWORD:-}
     MODEL_URL: http://host.docker.internal:8001
     CODE_VERSION: ${CODE_VERSION:-unknown}
   extra_hosts: ["host.docker.internal:host-gateway"]

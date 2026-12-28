@@ -42,7 +42,7 @@ sample of the shared data. Only the add-on (81 MB) differs between versions.
 | Postgres for data and queue (`SKIP LOCKED`) | One thing to run, transactional with the data | Redis or a broker: not needed at this size |
 | Row-level security plus query filters | A missed filter still returns nothing | Filters alone |
 | Separate Python reader process | Untrusted files are parsed without any secret in its environment | Parsing inside the API |
-| Keyword search | Predictable and enough for ~7,000 passages | Embeddings: not built yet |
+| Keyword and meaning search (bge-small, pgvector) | Exact terms keep their place; reworded questions still find passages | Keywords only: declined or missed differently worded questions |
 | Model server and trainer on the host | Containers on macOS have no GPU access | Running them in Docker on CPU |
 | Kaggle for the shared model | Free GPU, as the brief asks | Training it on the laptop |
 

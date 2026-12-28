@@ -13,6 +13,7 @@
     "trainer": "tsx src/training/main.ts",
     "seed": "tsx scripts/seed.ts",
     "evaluate": "tsx scripts/evaluate.ts",
+    "set-password": "tsx scripts/set-password.ts",
     "report": "tsx --env-file-if-exists=.env scripts/report.ts"
   },
   "dependencies": {

@@ -32,7 +32,8 @@ Errors: `{"error": {"code", "message", "request_id"}}`. Every response carries `
 | GET | `/api/files/:id/delete-impact` | View: anyone with access; delete: admin |
 | DELETE | `/api/files/:id` | View: anyone with access; delete: admin |
 | GET | `/api/demo-users` | Anyone (sign-in) |
-| POST | `/api/session` | Anyone (sign-in) |
+| POST | `/api/session` | Anyone: `{email, password}` |
+| POST | `/api/session/password` | Signed in: `{current, next}` |
 | DELETE | `/api/session` | Anyone (sign-in) |
 | GET | `/api/me` | Anyone (sign-in) |
 | GET | `/api/training-estimate` | Admin (GET /models: any user) |

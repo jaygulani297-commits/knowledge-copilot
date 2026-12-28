@@ -34,7 +34,7 @@ Status: **Done** (built and, where noted, tested), **Partial**, **Planned**.
 | Risk | Status | How |
 |---|---|---|
 | API1 Object level authorisation | Done, tested | Customer filter and row-level security on every object |
-| API2 Authentication | Partial | Signed, HttpOnly, SameSite=Strict cookie. Demo login has no password; production needs OIDC |
+| API2 Authentication | Partial | scrypt password hashes, lock after 5 failures, signed HttpOnly SameSite=Strict cookie ended on the server at sign-out. No multi-factor or OIDC |
 | API3 Object property level authorisation | Done | Responses built field by field; updates accept named fields only |
 | API4 Resource consumption | Done | Limits above; upload type, count and size limits |
 | API5 Function level authorisation | Done, tested | Admin and platform checks on each route |

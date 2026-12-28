@@ -8,8 +8,16 @@ import { HttpError } from "./http";
 export const SESSION_COOKIE = "kc_session";
 const HOURS = 8;
 
-export const signSession = (userId: string) =>
-  new SignJWT()
+const versionOf = async (userId: string) =>
+  (await owner.query<{ session_version: number }>("SELECT session_version FROM users WHERE id = $1", [userId]))
+    .rows[0]?.session_version;
+
+/** Makes every cookie issued to this account so far useless. */
+export const endSessions = (userId: string) =>
+  owner.query("UPDATE users SET session_version = session_version + 1 WHERE id = $1", [userId]);
+
+export const signSession = async (userId: string) =>
+  new SignJWT({ v: await versionOf(userId) })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(userId)
     .setIssuedAt()
@@ -49,7 +57,7 @@ export const requireSession: RequestHandler = async (request, response, next) =>
     throw signedOut();
   });
   const user = await findUser(String(payload.sub));
-  if (!user) throw signedOut();
+  if (!user || payload.v !== (await versionOf(user.id))) throw signedOut();
   response.locals.user = user;
   next();
 };

@@ -7,18 +7,30 @@ export function useCurrentUser() {
 }
 
 export function useDemoUsers() {
-  return useQuery({ queryKey: ["demo-users"], queryFn: () => http<User[]>("/demo-users") });
+  // The server answers 404 when password-free demo accounts are switched off.
+  return useQuery({ queryKey: ["demo-users"], queryFn: () => http<User[]>("/demo-users"), retry: false });
 }
 
-export function useSignIn() {
+function useSession<T>(body: (input: T) => object) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (user_id: string) => http<User>("/session", { method: "POST", body: { user_id } }),
+    mutationFn: (input: T) => http<User>("/session", { method: "POST", body: body(input) }),
     onSuccess: (user) => {
       // Drop everything cached for the previous user before the next one looks.
       client.clear();
       client.setQueryData(["me"], user);
     },
+  });
+}
+
+export const useSignIn = () => useSession((user_id: string) => ({ user_id }));
+
+export const usePasswordSignIn = () => useSession((input: { email: string; password: string }) => input);
+
+export function useChangePassword() {
+  return useMutation({
+    mutationFn: (input: { current: string; next: string }) =>
+      http<void>("/session/password", { method: "POST", body: input }),
   });
 }
 

@@ -5,8 +5,10 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { ErrorNote, QueryView } from "@/components/ui/states";
+import { ApiError } from "@/lib/http";
 import type { User } from "@/types/api";
 import { useDemoUsers, useSignIn } from "../api";
+import { PasswordForm } from "./password-form";
 
 function accessLabel(user: User) {
   if (user.role === "platform_admin") return "Platform admin";
@@ -19,6 +21,7 @@ export function LoginScreen() {
   const router = useRouter();
   const users = useDemoUsers();
   const signIn = useSignIn();
+  const passwordsOnly = users.error instanceof ApiError && users.error.status === 404;
 
   return (
     <main className="grid min-h-dvh grid-cols-1 lg:grid-cols-[1.1fr_1fr]">
@@ -42,6 +45,13 @@ export function LoginScreen() {
 
       <section className="flex flex-col justify-center px-6 py-12 sm:px-14">
         <div className="w-full max-w-md">
+          {passwordsOnly ? (
+            <>
+              <h2 className="mb-6 text-xl font-semibold">Sign in</h2>
+              <PasswordForm />
+            </>
+          ) : (
+          <>
           <h2 className="text-xl font-semibold">Choose a demo account</h2>
           <p className="mt-1 mb-6 text-ink-soft">
             Each account sees different files and screens. No password is needed.
@@ -80,6 +90,8 @@ export function LoginScreen() {
             <div className="mt-4">
               <ErrorNote error={signIn.error} />
             </div>
+          )}
+          </>
           )}
         </div>
       </section>

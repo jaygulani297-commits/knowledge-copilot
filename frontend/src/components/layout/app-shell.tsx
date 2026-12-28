@@ -7,7 +7,7 @@ import {
   Cpu,
   Files,
   Layers,
-  LogOut,
+  KeyRound, LogOut,
   Menu,
   Plus,
   ThumbsUp,
@@ -18,7 +18,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button";
-import { useSignOut } from "@/features/auth/api";
+import { useDemoUsers, useSignOut } from "@/features/auth/api";
 import { useUser } from "@/features/auth/session";
 import { ConversationList } from "@/features/chat/components/conversation-list";
 import { cn } from "@/lib/cn";
@@ -98,12 +98,20 @@ function Account() {
   const user = useUser();
   const router = useRouter();
   const signOut = useSignOut();
+  // Demo accounts have no password to change.
+  const demo = useDemoUsers();
   return (
     <div className="flex items-center gap-2 border-t border-line px-4 py-3">
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">{user.name}</p>
         <p className="truncate text-xs text-ink-soft">{user.title}</p>
       </div>
+      {demo.isError && (
+        <Link href="/account" aria-label="Change password" title="Change password"
+          className="rounded-md p-2 text-ink-soft hover:bg-ink/5 hover:text-ink">
+          <KeyRound className="size-4" />
+        </Link>
+      )}
       <button
         type="button"
         aria-label="Sign out"
