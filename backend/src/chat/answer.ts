@@ -4,7 +4,7 @@ import { config } from "../config";
 import { calculate } from "./calculator";
 import { bestQuote, unsupportedNumbers } from "./check";
 import { generate, type Adapter } from "./model";
-import { searchText, toSource, type Passage } from "./search";
+import { RELEVANT, searchText, toSource, type Passage } from "./search";
 
 export const NOT_FOUND = "I could not find this in the trained data.";
 /** Recorded on answers when no model wrote them. */
@@ -22,6 +22,7 @@ export interface Answer {
   model: string;
 }
 
+// Words that mark a question as ESG even when nothing was found, so it is "not found" and not refused.
 const ON_TOPIC =
   /emission|carbon|co2|ghg|scope|energy|fuel|diesel|petrol|coal|gas|electric|water|waste|esg|sustainab|report|disclos|brsr|gri|vendor|supplier|facility|plant|site|data|target|budget|baseline|factor|audit|polic|procedure|deadline|approv|evidence|invoice|renewable|solar|offset|climate|safety|employee|worker|training|governance|compliance|boundary|intensity|refrigerant|travel|commut|base year|monthly|explanation|protocol|standard|accounting|principle|inventory|turnover|rooftop|capacity|price|bill/i;
 const OFF_TOPIC = "I can only help with ESG reporting and your organisation’s ESG documents.";
@@ -90,7 +91,7 @@ export async function answerQuestion(
   } else if (GREETING.test(question)) {
     status = "needs_clarification";
     content = HELLO;
-  } else if (!ON_TOPIC.test(asked)) {
+  } else if (!found.some((item) => item.similarity >= RELEVANT) && !ON_TOPIC.test(asked)) {
     status = "declined";
     content = OFF_TOPIC;
   } else {
@@ -103,7 +104,9 @@ export async function answerQuestion(
       citations = [{ passage: best, quote }];
       degraded = true;
     };
-    const passages = found.filter((item) => item.hits >= 1 && item.score >= 0.25).slice(0, 2);
+    const passages = found
+      .filter((item) => (item.hits >= 1 && item.score >= 0.25) || item.similarity >= RELEVANT)
+      .slice(0, 2);
     if (adapter === undefined || !config.modelUrl) {
       quoteBest();
     } else if (passages.length) {

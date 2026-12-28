@@ -1,5 +1,7 @@
 import type { AnswerSource, User } from "@contract";
+import { config } from "../config";
 import type { Db } from "../db";
+import { embed } from "./model";
 
 export interface Passage {
   id: string;
@@ -12,6 +14,12 @@ export interface Passage {
   section: string | null;
   text: string;
 }
+
+/**
+ * A passage at least this similar is about what was asked. Chosen from 22 trial questions on
+ * the demo library: on-topic ones scored 0.64 or more, and most off-topic ones 0.62 or less.
+ */
+export const RELEVANT = 0.63;
 
 const columns = `p.id, p.file_id, f.file_name, f.sha256, p.page, p.sheet, p.row_no, p.section, p.text`;
 
@@ -27,33 +35,66 @@ const TERMS: [RegExp, string][] = [
   [/\bGRI\b/i, "global reporting initiative"],
 ];
 
+type Found = Passage & { score: number; hits: number; similarity: number };
+
+/**
+ * Looks for passages two ways, by shared words and by meaning, and ranks the results of both
+ * together. `score` and `hits` describe the words; `similarity` the meaning, and is 0 when
+ * the model server is not there to compare it.
+ */
 export async function searchText(db: Db, user: User, asked: string, limit = 5) {
   // Only for "what is X" questions: in longer ones the extra words would dilute the match.
-  const definition = /^\s*(what\s+(is|are|does)|define|meaning of)\b/i.test(asked) && asked.split(/\s+/).length <= 6;
+  const definition =
+    /^\s*(what\s+(is|are|does)|define|meaning of|tell me about|explain)\b/i.test(asked) && asked.split(/\s+/).length <= 6;
   const question = definition
     ? [asked, ...TERMS.filter(([term]) => term.test(asked)).map(([, words]) => words)].join(" ")
     : asked;
-  const result = await db.query<Passage & { score: number; hits: number }>(
-    `WITH q AS (
-       SELECT tsvector_to_array(to_tsvector('english', $3)) AS words,
-              replace(plainto_tsquery('english', $3)::text, '&', '|')::tsquery AS query
-     )
-     SELECT ${columns}, m.hits, m.hits::float / greatest(cardinality(q.words), 1) AS score
-       FROM q, passages p
-       JOIN source_files f ON f.id = p.file_id
-       CROSS JOIN LATERAL (
-         SELECT count(*)::int AS hits FROM unnest(tsvector_to_array(p.search)) w
-          WHERE w IN (SELECT unnest(tsvector_to_array(to_tsvector('english', $3))))
-       ) m
-      WHERE f.status = 'ready' AND p.customer_id IN ($1, 'shared') AND f.access_group = ANY($2)
-        AND p.row_no IS NULL AND p.search @@ q.query
-      -- The organisation's own files win over the public library when both match about as well.
-      ORDER BY m.hits::float / greatest(cardinality(q.words), 1) + CASE WHEN p.customer_id = $1 THEN 0.2 ELSE 0 END DESC,
-        ts_rank_cd(p.search, q.query) DESC, p.id
-      LIMIT $4`,
-    [user.customer_id, user.access_groups, question, limit],
+  // Without the model server, search carries on with words alone.
+  const vector = config.modelUrl
+    ? await embed([asked], "query").then(([first]) => first, () => null)
+    : null;
+
+  const select = (where: string, order: string) =>
+    db.query<Found>(
+      `WITH q AS (
+         SELECT tsvector_to_array(to_tsvector('english', $3)) AS words,
+                replace(plainto_tsquery('english', $3)::text, '&', '|')::tsquery AS query
+       )
+       SELECT ${columns}, m.hits,
+              m.hits::float / greatest(cardinality(q.words), 1) AS score,
+              coalesce(1 - (p.embedding <=> $5::vector), 0) AS similarity
+         FROM q, passages p
+         JOIN source_files f ON f.id = p.file_id
+         CROSS JOIN LATERAL (
+           SELECT count(*)::int AS hits FROM unnest(tsvector_to_array(p.search)) w
+            WHERE w IN (SELECT unnest(tsvector_to_array(to_tsvector('english', $3))))
+         ) m
+        WHERE f.status = 'ready' AND p.customer_id IN ($1, 'shared') AND f.access_group = ANY($2)
+          AND p.row_no IS NULL AND ${where}
+        ORDER BY ${order}
+        LIMIT $4`,
+      [user.customer_id, user.access_groups, question, limit, vector],
+    );
+
+  // The organisation's own files win over the public library when both match about as well.
+  const own = "CASE WHEN p.customer_id = $1 THEN";
+  const byWords = await select(
+    "p.search @@ q.query",
+    `m.hits::float / greatest(cardinality(q.words), 1) + ${own} 0.2 ELSE 0 END DESC,
+       ts_rank_cd(p.search, q.query) DESC, p.id`,
   );
-  return result.rows;
+  if (!vector) return byWords.rows;
+  const byMeaning = await select(
+    "p.embedding IS NOT NULL",
+    `(p.embedding <=> $5::vector) - ${own} 0.05 ELSE 0 END, p.id`,
+  );
+
+  // A passage sharing most of the question's words keeps its place. Meaning fills the rest, so
+  // a question worded differently from the file still finds it.
+  const strong = byWords.rows.filter((item) => item.score >= 0.4);
+  const merged = new Map<string, Found>();
+  for (const item of [...strong, ...byMeaning.rows, ...byWords.rows]) merged.set(item.id, item);
+  return [...merged.values()].slice(0, limit);
 }
 
 /** Spreadsheet rows that start with the given column, such as "factor_code DIESEL |". */

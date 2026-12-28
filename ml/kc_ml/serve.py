@@ -2,6 +2,7 @@
 
 POST /generate {"question", "sources": [str], "adapter": "<name>" | null} -> {"text", "ms"}
 A null adapter answers with the untrained base model, for before/after comparison.
+POST /embed {"texts": [str], "query": bool} -> {"vectors": [[float]]}, used to search by meaning.
 Run from ml/:  .venv/bin/python -m kc_ml.serve
 """
 
@@ -17,7 +18,7 @@ from pathlib import Path
 
 import torch
 from peft import PeftModel
-from transformers import AutoModelForCausalLM, AutoTokenizer
+from transformers import AutoModel, AutoModelForCausalLM, AutoTokenizer
 
 from kc_ml.train.prompts import SYSTEM, user_message
 
@@ -25,7 +26,28 @@ BASE = "Qwen/Qwen2.5-1.5B-Instruct"
 MODELS = Path(os.environ.get("MODELS_DIR", Path(__file__).parents[2] / "data" / "models"))
 PORT = int(os.environ.get("MODEL_PORT", 8001))
 MAX_BODY = 100_000
+EMBEDDER = "BAAI/bge-small-en-v1.5"
+# The model's authors advise this prefix on questions, not on passages.
+QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
+MAX_EMBED_BODY = 1_000_000
 NAME = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+
+class Embedder:
+    """Runs on the CPU, so it never waits for, or disturbs, the language model on the GPU."""
+
+    def __init__(self) -> None:
+        self.tokenizer = AutoTokenizer.from_pretrained(EMBEDDER)
+        self.model = AutoModel.from_pretrained(EMBEDDER).eval()
+        self.lock = threading.Lock()
+
+    def embed(self, texts: list[str], query: bool) -> list[list[float]]:
+        if query:
+            texts = [QUERY_PREFIX + text for text in texts]
+        with self.lock, torch.inference_mode():
+            inputs = self.tokenizer(texts, padding=True, truncation=True, max_length=512, return_tensors="pt")
+            first = self.model(**inputs).last_hidden_state[:, 0]
+            return torch.nn.functional.normalize(first, dim=1).tolist()
 
 
 class Model:
@@ -79,7 +101,7 @@ class Model:
             return self.tokenizer.decode(out[0, inputs["input_ids"].shape[1]:], skip_special_tokens=True).strip()
 
 
-def handler(model: Model):
+def handler(model: Model, embedder: Embedder):
     class Handler(BaseHTTPRequestHandler):
         def reply(self, status: int, body: dict) -> None:
             data = json.dumps(body).encode()
@@ -95,9 +117,13 @@ def handler(model: Model):
         def do_POST(self) -> None:
             try:
                 length = int(self.headers.get("Content-Length", 0))
-                if self.path not in ("/generate", "/complete") or not 0 < length <= MAX_BODY:
+                limit = MAX_EMBED_BODY if self.path == "/embed" else MAX_BODY
+                if self.path not in ("/generate", "/complete", "/embed") or not 0 < length <= limit:
                     return self.reply(400, {"error": "bad request"})
                 body = json.loads(self.rfile.read(length))
+                if self.path == "/embed":
+                    texts = [str(t)[:4000] for t in body["texts"]][:32]
+                    return self.reply(200, {"vectors": embedder.embed(texts, bool(body.get("query")))})
                 if self.path == "/complete":
                     return self.reply(200, {"text": model.complete(str(body["prompt"]))})
                 adapter = body.get("adapter")
@@ -120,7 +146,8 @@ def handler(model: Model):
 
 def main() -> None:
     model = Model()
-    server = ThreadingHTTPServer((os.environ.get("MODEL_HOST", "127.0.0.1"), PORT), handler(model))
+    embedder = Embedder()
+    server = ThreadingHTTPServer((os.environ.get("MODEL_HOST", "127.0.0.1"), PORT), handler(model, embedder))
     print(f"model server ready on port {PORT} ({model.device})", flush=True)
     server.serve_forever()
 

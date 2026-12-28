@@ -12,6 +12,19 @@ export async function complete(prompt: string) {
   return ((await response.json()) as { text: string }).text;
 }
 
+/** Turns texts into vectors that are close together when their meanings are. */
+export async function embed(texts: string[], kind: "query" | "passage") {
+  const response = await fetch(`${config.modelUrl}/embed`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ texts, query: kind === "query" }),
+    signal: AbortSignal.timeout(kind === "query" ? 10_000 : 120_000),
+  });
+  if (!response.ok) throw new Error(`model server answered ${response.status}`);
+  // pgvector reads a vector written as "[1,2,3]".
+  return ((await response.json()) as { vectors: number[][] }).vectors.map((vector) => JSON.stringify(vector));
+}
+
 /** A registered model version: its folder and the checksum its file must match. */
 export interface Adapter {
   id: string;
