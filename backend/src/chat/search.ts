@@ -37,6 +37,11 @@ const TERMS: [RegExp, string][] = [
   [/\bGRI\b/i, "global reporting initiative"],
 ];
 
+// In an organisation's own files a short line with no punctuation is a title: it matches a
+// question closely and answers nothing. The public library keeps its headings, because some of
+// them are where an abbreviation is spelled out.
+const NOT_A_TITLE = "(p.customer_id = 'shared' OR length(p.text) >= 60 OR p.text ~ '[.:;?!|=]')";
+
 type Found = Passage & { score: number; hits: number; similarity: number; own: boolean };
 
 /**
@@ -72,7 +77,7 @@ export async function searchText(db: Db, user: User, asked: string, limit = 5) {
             WHERE w IN (SELECT unnest(tsvector_to_array(to_tsvector('english', $3))))
          ) m
         WHERE f.status = 'ready' AND p.customer_id IN ($1, 'shared') AND f.access_group = ANY($2)
-          AND p.row_no IS NULL AND ${where}
+          AND p.row_no IS NULL AND ${NOT_A_TITLE} AND ${where}
         ORDER BY ${order}
         LIMIT $4`,
       [user.customer_id, user.access_groups, question, limit, vector],

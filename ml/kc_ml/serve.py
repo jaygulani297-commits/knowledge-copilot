@@ -3,6 +3,7 @@
 POST /generate {"question", "sources": [str], "adapter": "<name>" | null} -> {"text", "ms"}
 A null adapter answers with the untrained base model, for before/after comparison.
 POST /embed {"texts": [str], "query": bool} -> {"vectors": [[float]]}, used to search by meaning.
+POST /support {"source", "answer"} -> {"entailment", "contradiction"}, whether a source backs an answer.
 Run from ml/:  .venv/bin/python -m kc_ml.serve
 """
 
@@ -18,7 +19,7 @@ from pathlib import Path
 
 import torch
 from peft import PeftModel
-from transformers import AutoModel, AutoModelForCausalLM, AutoTokenizer
+from transformers import AutoModel, AutoModelForCausalLM, AutoModelForSequenceClassification, AutoTokenizer
 
 from kc_ml.train.prompts import SYSTEM, user_message
 
@@ -30,6 +31,8 @@ EMBEDDER = "BAAI/bge-small-en-v1.5"
 # The model's authors advise this prefix on questions, not on passages.
 QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 MAX_EMBED_BODY = 1_000_000
+# A second, much smaller model that only judges whether one text supports another.
+JUDGE = "cross-encoder/nli-MiniLM2-L6-H768"
 NAME = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
@@ -48,6 +51,26 @@ class Embedder:
             inputs = self.tokenizer(texts, padding=True, truncation=True, max_length=512, return_tensors="pt")
             first = self.model(**inputs).last_hidden_state[:, 0]
             return torch.nn.functional.normalize(first, dim=1).tolist()
+
+
+class Judge:
+    """Checks the language model's answer against its source. Runs on the CPU."""
+
+    def __init__(self) -> None:
+        self.tokenizer = AutoTokenizer.from_pretrained(JUDGE)
+        self.model = AutoModelForSequenceClassification.from_pretrained(JUDGE, use_safetensors=True).eval()
+        self.labels = {label.lower(): index for index, label in self.model.config.id2label.items()}
+        self.lock = threading.Lock()
+
+    def support(self, source: str, answer: str) -> dict[str, float]:
+        # A long source dilutes the match, so each sentence is also tried on its own.
+        parts = [source] + [s for s in re.split(r"(?<=[.!?])\s+|\n", source) if len(s) > 20][:20]
+        with self.lock, torch.inference_mode():
+            inputs = self.tokenizer(parts, [answer] * len(parts), padding=True, truncation=True,
+                                    max_length=512, return_tensors="pt")
+            scores = self.model(**inputs).logits.softmax(-1)
+        return {"entailment": float(scores[:, self.labels["entailment"]].max()),
+                "contradiction": float(scores[0, self.labels["contradiction"]])}
 
 
 class Model:
@@ -101,7 +124,7 @@ class Model:
             return self.tokenizer.decode(out[0, inputs["input_ids"].shape[1]:], skip_special_tokens=True).strip()
 
 
-def handler(model: Model, embedder: Embedder):
+def handler(model: Model, embedder: Embedder, judge: Judge):
     class Handler(BaseHTTPRequestHandler):
         def reply(self, status: int, body: dict) -> None:
             data = json.dumps(body).encode()
@@ -118,12 +141,14 @@ def handler(model: Model, embedder: Embedder):
             try:
                 length = int(self.headers.get("Content-Length", 0))
                 limit = MAX_EMBED_BODY if self.path == "/embed" else MAX_BODY
-                if self.path not in ("/generate", "/complete", "/embed") or not 0 < length <= limit:
+                if self.path not in ("/generate", "/complete", "/embed", "/support") or not 0 < length <= limit:
                     return self.reply(400, {"error": "bad request"})
                 body = json.loads(self.rfile.read(length))
                 if self.path == "/embed":
                     texts = [str(t)[:4000] for t in body["texts"]][:32]
                     return self.reply(200, {"vectors": embedder.embed(texts, bool(body.get("query")))})
+                if self.path == "/support":
+                    return self.reply(200, judge.support(str(body["source"])[:4000], str(body["answer"])[:2000]))
                 if self.path == "/complete":
                     return self.reply(200, {"text": model.complete(str(body["prompt"]))})
                 adapter = body.get("adapter")
@@ -147,7 +172,8 @@ def handler(model: Model, embedder: Embedder):
 def main() -> None:
     model = Model()
     embedder = Embedder()
-    server = ThreadingHTTPServer((os.environ.get("MODEL_HOST", "127.0.0.1"), PORT), handler(model, embedder))
+    address = (os.environ.get("MODEL_HOST", "127.0.0.1"), PORT)
+    server = ThreadingHTTPServer(address, handler(model, embedder, Judge()))
     print(f"model server ready on port {PORT} ({model.device})", flush=True)
     server.serve_forever()
 

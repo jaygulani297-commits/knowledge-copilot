@@ -2,8 +2,8 @@ import type { AnswerSource, AnswerStatus, AnswerTrace, HelperCall, User } from "
 import type { Db } from "../db";
 import { config } from "../config";
 import { calculate } from "./calculator";
-import { bestQuote, unsupportedNumbers } from "./check";
-import { generate, type Adapter } from "./model";
+import { bestQuote, unbacked, unsupportedNumbers, unsupportedTerms } from "./check";
+import { generate, support, type Adapter } from "./model";
 import { RELEVANT, searchText, toSource, type Passage } from "./search";
 
 export const NOT_FOUND = "I could not find this in the trained data.";
@@ -126,8 +126,15 @@ export async function answerQuestion(
           grounded = "The model asked a question back about a specific question, so it was treated as not found";
         } else {
           const quote = passage ? bestQuote(passage, body) : "";
-          const missing = passage ? unsupportedNumbers(body, passage.text, asked) : [];
-          if (passage && quote && !missing.length && !PERSONAL.test(body)) {
+          const missing = passage
+            ? [...unsupportedNumbers(body, passage.text, asked), ...unsupportedTerms(body, passage.text, asked)]
+            : [];
+          // Without the judge the other checks still apply.
+          const scores = passage && quote && !missing.length
+            ? await support(passage.text.slice(0, 1800), body).catch(() => null)
+            : null;
+          const contradicted = scores !== null && unbacked(scores, body, passage!.text);
+          if (passage && quote && !missing.length && !contradicted && !PERSONAL.test(body)) {
             status = "answered";
             content = `${body} [1]`;
             citations = [{ passage, quote }];

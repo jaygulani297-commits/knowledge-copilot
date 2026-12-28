@@ -25,6 +25,22 @@ export async function embed(texts: string[], kind: "query" | "passage") {
   return ((await response.json()) as { vectors: number[][] }).vectors.map((vector) => JSON.stringify(vector));
 }
 
+/** A second model's view of whether a source says what an answer says. Each score is 0 to 1. */
+export async function support(source: string, answer: string) {
+  const response = await fetch(`${config.modelUrl}/support`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ source, answer }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) throw new Error(`model server answered ${response.status}`);
+  const scores = (await response.json()) as { entailment: number; contradiction: number };
+  if (typeof scores.entailment !== "number" || typeof scores.contradiction !== "number") {
+    throw new Error("model server sent no scores");
+  }
+  return scores;
+}
+
 /** A registered model version: its folder and the checksum its file must match. */
 export interface Adapter {
   id: string;
